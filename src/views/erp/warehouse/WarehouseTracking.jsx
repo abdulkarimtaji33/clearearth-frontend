@@ -50,32 +50,78 @@ const HEAD_SX = { fontWeight: 700, fontSize: '0.68rem', textTransform: 'uppercas
 
 const qty = (r) => `${Number(r.quantity).toLocaleString()} ${r.unit_of_measure || ''}`.trim();
 
-/** One original batch; its split groups open underneath it. */
-const BatchRow = ({ r, open, onToggle, categories, onOpen }) => {
+const LEVEL = { 0: { pad: 1, bar: 'transparent' }, 1: { pad: 5, bar: 'primary' }, 2: { pad: 9, bar: 'secondary' } };
+
+/** Chevron + code cell, indented by level, with a coloured guide bar on the left for nested rows. */
+const CodeCell = ({ level, open, hasKids, onToggle, children }) => {
+  const theme = useTheme();
+  const bar = level === 0 ? 'transparent' : alpha(level === 1 ? theme.palette.primary.main : theme.palette.secondary.main, 0.45);
+  return (
+    <TableCell sx={{ width: 300, pl: LEVEL[level].pad, borderLeft: '4px solid', borderLeftColor: bar }}>
+      <Stack direction="row" alignItems="center" spacing={0.5}>
+        {hasKids ? (
+          <IconButton size="small" onClick={(e) => { e.stopPropagation(); onToggle(); }}>
+            {open ? <IconChevronDown size={18} /> : <IconChevronRight size={18} />}
+          </IconButton>
+        ) : (level === 2 ? <IconCornerDownRight size={16} color={theme.palette.text.disabled} style={{ margin: '0 7px' }} /> : <Box sx={{ width: 30 }} />)}
+        {children}
+      </Stack>
+    </TableCell>
+  );
+};
+
+/** Receipt (one per GRN): its item batches open underneath, and each item batch opens into its split groups. */
+const ReceiptRows = ({ g, expanded, onToggle, categories, onOpen }) => {
+  const theme = useTheme();
+  const gKey = `g:${g.key}`;
+  const open = expanded.has(gKey);
+  const lines = g.lines || [];
+  return (
+    <>
+      <TableRow hover sx={{ cursor: 'pointer', bgcolor: alpha(theme.palette.primary.main, 0.035) }} onClick={() => onToggle(gKey)}>
+        <CodeCell level={0} open={open} hasKids={lines.length > 0} onToggle={() => onToggle(gKey)}>
+          <Chip size="small" label={g.batch_code} sx={{ fontFamily: 'monospace', fontWeight: 800, bgcolor: alpha(theme.palette.primary.main, 0.14), color: 'primary.main', borderRadius: 1.5 }} />
+          <Chip size="small" variant="outlined" label={`${lines.length} item${lines.length === 1 ? '' : 's'}`} sx={{ height: 20, fontSize: '0.68rem', fontWeight: 700 }} />
+        </CodeCell>
+        <TableCell>
+          <Typography variant="body2" fontWeight={700} noWrap>Receipt {g.receipt_code || ''}</Typography>
+          {g.grn && <Typography variant="caption" color="text.secondary">{g.grn.grn_number}</Typography>}
+        </TableCell>
+        <TableCell><Typography variant="body2" noWrap sx={{ maxWidth: 170 }}>{g.customer_name || '—'}</Typography></TableCell>
+        <TableCell><Typography variant="body2" color="text.secondary" noWrap>{lines.length} line{lines.length === 1 ? '' : 's'}</Typography></TableCell>
+        <TableCell><Typography variant="body2" color="text.disabled">—</Typography></TableCell>
+        <TableCell sx={{ maxWidth: 260 }}>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+            {(g.status_counts || []).map((sc) => <Chip key={sc.label} size="small" variant="outlined" label={`${sc.count} ${sc.label.toLowerCase()}`} sx={{ fontWeight: 600, height: 22 }} />)}
+            {g.blocked && <Chip size="small" icon={<IconLock size={12} />} label="On hold" color="error" variant="outlined" sx={{ fontWeight: 700 }} />}
+          </Box>
+        </TableCell>
+        <TableCell />
+        <TableCell><Typography variant="body2" color="text.secondary" noWrap>{g.received_at ? String(g.received_at).slice(0, 10) : '—'}</Typography></TableCell>
+      </TableRow>
+      {open && lines.map((r) => (
+        <ItemRows key={r.id} r={r} expanded={expanded} onToggle={onToggle} categories={categories} onOpen={onOpen} />
+      ))}
+    </>
+  );
+};
+
+const ItemRows = ({ r, expanded, onToggle, categories, onOpen }) => {
   const theme = useTheme();
   const kids = r.children || [];
+  const bKey = `b:${r.id}`;
+  const open = expanded.has(bKey);
   const total = Number(r.quantity) || 0;
   const assigned = Number(r.allocated_quantity) || 0;
   const pct = total > 0 ? Math.min(100, (assigned / total) * 100) : 0;
   return (
     <>
-      <TableRow hover sx={{ cursor: 'pointer', '& td': { borderBottom: open && kids.length ? 'none' : undefined } }} onClick={() => onOpen(r.id)}>
-        <TableCell sx={{ width: 220 }}>
-          <Stack direction="row" alignItems="center" spacing={0.5}>
-            {kids.length ? (
-              <Tooltip title={open ? 'Hide split groups' : `Show ${kids.length} split group${kids.length > 1 ? 's' : ''}`}>
-                <IconButton size="small" onClick={(e) => { e.stopPropagation(); onToggle(r.id); }} sx={{ mr: 0.25 }}>
-                  {open ? <IconChevronDown size={18} /> : <IconChevronRight size={18} />}
-                </IconButton>
-              </Tooltip>
-            ) : <Box sx={{ width: 30 }} />}
-            <Chip size="small" label={r.batch_code} sx={{ fontFamily: 'monospace', fontWeight: 800, bgcolor: alpha(theme.palette.primary.main, 0.1), color: 'primary.main', borderRadius: 1.5 }} />
-            {kids.length > 0 && <Chip size="small" variant="outlined" label={`${kids.length} group${kids.length > 1 ? 's' : ''}`} sx={{ height: 20, fontSize: '0.68rem', fontWeight: 700 }} />}
-          </Stack>
-        </TableCell>
-        <TableCell>
-          <Typography variant="body2" fontWeight={700} noWrap sx={{ maxWidth: 200 }}>{r.item_name}</Typography>
-        </TableCell>
+      <TableRow hover sx={{ cursor: 'pointer' }} onClick={() => onOpen(r.id)}>
+        <CodeCell level={1} open={open} hasKids={kids.length > 0} onToggle={() => onToggle(bKey)}>
+          <Chip size="small" label={r.batch_code} sx={{ fontFamily: 'monospace', fontWeight: 800, bgcolor: alpha(theme.palette.primary.main, 0.1), color: 'primary.main', borderRadius: 1.5 }} />
+          {kids.length > 0 && <Chip size="small" variant="outlined" label={`${kids.length} group${kids.length > 1 ? 's' : ''}`} sx={{ height: 20, fontSize: '0.68rem', fontWeight: 700 }} />}
+        </CodeCell>
+        <TableCell><Typography variant="body2" fontWeight={700} noWrap sx={{ maxWidth: 200 }}>{r.item_name}</Typography></TableCell>
         <TableCell><Typography variant="body2" noWrap sx={{ maxWidth: 170 }}>{r.customer_name || '—'}</Typography></TableCell>
         <TableCell sx={{ minWidth: 130 }}>
           <Typography variant="body2" fontWeight={700} noWrap>{qty(r)}</Typography>
@@ -95,42 +141,25 @@ const BatchRow = ({ r, open, onToggle, categories, onOpen }) => {
         </TableCell>
         <TableCell><Typography variant="body2" color="text.secondary" noWrap>{r.received_at ? String(r.received_at).slice(0, 10) : '—'}</Typography></TableCell>
       </TableRow>
-      {kids.length > 0 && (
-        <TableRow>
-          <TableCell colSpan={8} sx={{ p: 0, border: 0 }}>
-            <Collapse in={open} timeout="auto" unmountOnExit>
-              <Box sx={{ mx: 2, mb: 1.5, ml: 6, borderLeft: '3px solid', borderColor: alpha(theme.palette.primary.main, 0.35), borderRadius: 1, bgcolor: alpha(theme.palette.primary.main, 0.03), overflow: 'hidden' }}>
-                <Table size="small">
-                  <TableBody>
-                    {kids.map((c) => (
-                      <TableRow key={c.id} hover sx={{ cursor: 'pointer', '&:last-of-type td': { borderBottom: 0 } }} onClick={() => onOpen(c.id)}>
-                        <TableCell sx={{ width: 220 }}>
-                          <Stack direction="row" alignItems="center" spacing={0.75}>
-                            <IconCornerDownRight size={16} color={theme.palette.text.disabled} />
-                            <Chip size="small" label={c.batch_code} sx={{ fontFamily: 'monospace', fontWeight: 700, borderRadius: 1.5 }} />
-                          </Stack>
-                        </TableCell>
-                        <TableCell>
-                          <Chip size="small" variant="outlined" label={categories[c.handling_category] || 'Group'} sx={{ fontWeight: 600 }} />
-                        </TableCell>
-                        <TableCell sx={{ minWidth: 130 }}><Typography variant="body2" fontWeight={600} noWrap>{qty(c)}</Typography></TableCell>
-                        <TableCell><Typography variant="body2" noWrap>{c.location || '—'}</Typography></TableCell>
-                        <TableCell sx={{ whiteSpace: 'nowrap' }}>
-                          <Chip size="small" label={c.status_label} color={STATUS_COLOR[c.status] || 'default'} sx={{ fontWeight: 700, borderRadius: 1.5 }} />
-                          {c.blocked && <Chip size="small" icon={<IconLock size={12} />} label="On hold" color="error" variant="outlined" sx={{ ml: 0.5, fontWeight: 700 }} />}
-                        </TableCell>
-                        <TableCell sx={{ maxWidth: 300 }}>
-                          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>{(c.tags || []).map((t) => <TagChip key={t.id} tag={t} />)}</Box>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </Box>
-            </Collapse>
+      {open && kids.map((c) => (
+        <TableRow key={c.id} hover sx={{ cursor: 'pointer', bgcolor: alpha(theme.palette.secondary.main, 0.03) }} onClick={() => onOpen(c.id)}>
+          <CodeCell level={2}>
+            <Chip size="small" label={c.batch_code} sx={{ fontFamily: 'monospace', fontWeight: 700, borderRadius: 1.5 }} />
+          </CodeCell>
+          <TableCell><Chip size="small" variant="outlined" label={categories[c.handling_category] || 'Group'} sx={{ fontWeight: 600 }} /></TableCell>
+          <TableCell />
+          <TableCell><Typography variant="body2" fontWeight={600} noWrap>{qty(c)}</Typography></TableCell>
+          <TableCell><Typography variant="body2" noWrap>{c.location || '—'}</Typography></TableCell>
+          <TableCell sx={{ whiteSpace: 'nowrap' }}>
+            <Chip size="small" label={c.status_label} color={STATUS_COLOR[c.status] || 'default'} sx={{ fontWeight: 700, borderRadius: 1.5 }} />
+            {c.blocked && <Chip size="small" icon={<IconLock size={12} />} label="On hold" color="error" variant="outlined" sx={{ ml: 0.5, fontWeight: 700 }} />}
           </TableCell>
+          <TableCell sx={{ maxWidth: 300 }}>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>{(c.tags || []).map((t) => <TagChip key={t.id} tag={t} />)}</Box>
+          </TableCell>
+          <TableCell />
         </TableRow>
-      )}
+      ))}
     </>
   );
 };
@@ -185,9 +214,11 @@ const WarehouseTracking = () => {
   useEffect(() => { load(); }, [load]);
 
   const toggleRow = (id) => setExpanded((prev) => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n; });
-  const withKids = rows.filter((r) => (r.children || []).length);
-  const allOpen = withKids.length > 0 && withKids.every((r) => expanded.has(r.id));
-  const toggleAll = () => setExpanded(allOpen ? new Set() : new Set(withKids.map((r) => r.id)));
+  const allKeys = [];
+  rows.forEach((g) => { allKeys.push(`g:${g.key}`); (g.lines || []).forEach((l) => { if ((l.children || []).length) allKeys.push(`b:${l.id}`); }); });
+  const allOpen = allKeys.length > 0 && allKeys.every((k) => expanded.has(k));
+  const toggleAll = () => setExpanded(allOpen ? new Set() : new Set(allKeys));
+  const lineCount = rows.reduce((n, g) => n + (g.lines || []).length, 0);
 
   const doScan = async (e) => {
     e.preventDefault();
@@ -272,11 +303,11 @@ const WarehouseTracking = () => {
         </Box>
         <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ px: 2, py: 1, borderBottom: '1px solid', borderColor: 'divider' }}>
           <Typography variant="body2" color="text.secondary">
-            {total} batch{total === 1 ? '' : 'es'}{withKids.length ? ` · ${withKids.length} split into groups on this page` : ''}
+            {total} receipt{total === 1 ? '' : 's'} · {lineCount} item batch{lineCount === 1 ? '' : 'es'} on this page
           </Typography>
-          {withKids.length > 0 && (
+          {allKeys.length > 0 && (
             <Button size="small" onClick={toggleAll} startIcon={allOpen ? <IconArrowsMinimize size={16} /> : <IconArrowsMaximize size={16} />} sx={{ borderRadius: 2 }}>
-              {allOpen ? 'Collapse all groups' : 'Expand all groups'}
+              {allOpen ? 'Collapse all' : 'Expand all'}
             </Button>
           )}
         </Stack>
@@ -294,8 +325,8 @@ const WarehouseTracking = () => {
                 <TableRow><TableCell colSpan={8} align="center" sx={{ py: 8 }}><CircularProgress size={28} /></TableCell></TableRow>
               ) : rows.length === 0 ? (
                 <TableRow><TableCell colSpan={8} align="center" sx={{ py: 8 }}><Typography color="text.secondary" fontWeight={600}>No material found</Typography></TableCell></TableRow>
-              ) : rows.map((r) => (
-                <BatchRow key={r.id} r={r} open={expanded.has(r.id)} onToggle={toggleRow} categories={meta.categories || {}} onOpen={(id) => navigate(`/erp/warehouse/batch/${id}`)} />
+              ) : rows.map((g) => (
+                <ReceiptRows key={g.key} g={g} expanded={expanded} onToggle={toggleRow} categories={meta.categories || {}} onOpen={(id) => navigate(`/erp/warehouse/batch/${id}`)} />
               ))}
             </TableBody>
           </Table>

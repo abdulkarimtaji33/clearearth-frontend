@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   Box, Typography, Stack, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Chip,
-  CircularProgress, Alert, TablePagination, TextField, MenuItem, InputAdornment, Button, Grid,
+  CircularProgress, Alert, TablePagination, TextField, MenuItem, InputAdornment, Button, Grid, IconButton, Collapse, LinearProgress, Tooltip,
 } from '@mui/material';
 import { alpha, useTheme } from '@mui/material/styles';
-import { IconSearch, IconQrcode, IconBoxSeam, IconClockHour4, IconLock, IconTruckLoading } from '@tabler/icons-react';
+import {
+  IconSearch, IconQrcode, IconBoxSeam, IconClockHour4, IconLock, IconTruckLoading, IconChevronRight, IconChevronDown, IconCornerDownRight, IconArrowsMaximize, IconArrowsMinimize,
+} from '@tabler/icons-react';
 import { useNavigate } from 'react-router';
 import PageContainer from '../../../components/container/PageContainer';
 import ListDateRangeFilter from '../../../components/erp/ListDateRangeFilter';
@@ -44,6 +46,95 @@ const Kpi = ({ icon, label, value, color = 'primary', onClick }) => {
   );
 };
 
+const HEAD_SX = { fontWeight: 700, fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: 0.6, py: 1.4, whiteSpace: 'nowrap', color: 'text.secondary', bgcolor: 'background.paper', borderBottom: '2px solid', borderColor: 'divider' };
+
+const qty = (r) => `${Number(r.quantity).toLocaleString()} ${r.unit_of_measure || ''}`.trim();
+
+/** One original batch; its split groups open underneath it. */
+const BatchRow = ({ r, open, onToggle, categories, onOpen }) => {
+  const theme = useTheme();
+  const kids = r.children || [];
+  const total = Number(r.quantity) || 0;
+  const assigned = Number(r.allocated_quantity) || 0;
+  const pct = total > 0 ? Math.min(100, (assigned / total) * 100) : 0;
+  return (
+    <>
+      <TableRow hover sx={{ cursor: 'pointer', '& td': { borderBottom: open && kids.length ? 'none' : undefined } }} onClick={() => onOpen(r.id)}>
+        <TableCell sx={{ width: 220 }}>
+          <Stack direction="row" alignItems="center" spacing={0.5}>
+            {kids.length ? (
+              <Tooltip title={open ? 'Hide split groups' : `Show ${kids.length} split group${kids.length > 1 ? 's' : ''}`}>
+                <IconButton size="small" onClick={(e) => { e.stopPropagation(); onToggle(r.id); }} sx={{ mr: 0.25 }}>
+                  {open ? <IconChevronDown size={18} /> : <IconChevronRight size={18} />}
+                </IconButton>
+              </Tooltip>
+            ) : <Box sx={{ width: 30 }} />}
+            <Chip size="small" label={r.batch_code} sx={{ fontFamily: 'monospace', fontWeight: 800, bgcolor: alpha(theme.palette.primary.main, 0.1), color: 'primary.main', borderRadius: 1.5 }} />
+            {kids.length > 0 && <Chip size="small" variant="outlined" label={`${kids.length} group${kids.length > 1 ? 's' : ''}`} sx={{ height: 20, fontSize: '0.68rem', fontWeight: 700 }} />}
+          </Stack>
+        </TableCell>
+        <TableCell>
+          <Typography variant="body2" fontWeight={700} noWrap sx={{ maxWidth: 200 }}>{r.item_name}</Typography>
+        </TableCell>
+        <TableCell><Typography variant="body2" noWrap sx={{ maxWidth: 170 }}>{r.customer_name || '—'}</Typography></TableCell>
+        <TableCell sx={{ minWidth: 130 }}>
+          <Typography variant="body2" fontWeight={700} noWrap>{qty(r)}</Typography>
+          {kids.length > 0 && (
+            <Tooltip title={`${assigned.toLocaleString()} of ${total.toLocaleString()} assigned to groups`}>
+              <LinearProgress variant="determinate" value={pct} sx={{ mt: 0.5, height: 5, borderRadius: 3 }} />
+            </Tooltip>
+          )}
+        </TableCell>
+        <TableCell><Typography variant="body2" noWrap>{r.location || '—'}</Typography></TableCell>
+        <TableCell sx={{ whiteSpace: 'nowrap' }}>
+          <Chip size="small" label={r.status_label} color={STATUS_COLOR[r.status] || 'default'} sx={{ fontWeight: 700, borderRadius: 1.5 }} />
+          {r.blocked && <Chip size="small" icon={<IconLock size={12} />} label="On hold" color="error" variant="outlined" sx={{ ml: 0.5, fontWeight: 700 }} />}
+        </TableCell>
+        <TableCell sx={{ maxWidth: 300 }}>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>{(r.tags || []).map((t) => <TagChip key={t.id} tag={t} />)}</Box>
+        </TableCell>
+        <TableCell><Typography variant="body2" color="text.secondary" noWrap>{r.received_at ? String(r.received_at).slice(0, 10) : '—'}</Typography></TableCell>
+      </TableRow>
+      {kids.length > 0 && (
+        <TableRow>
+          <TableCell colSpan={8} sx={{ p: 0, border: 0 }}>
+            <Collapse in={open} timeout="auto" unmountOnExit>
+              <Box sx={{ mx: 2, mb: 1.5, ml: 6, borderLeft: '3px solid', borderColor: alpha(theme.palette.primary.main, 0.35), borderRadius: 1, bgcolor: alpha(theme.palette.primary.main, 0.03), overflow: 'hidden' }}>
+                <Table size="small">
+                  <TableBody>
+                    {kids.map((c) => (
+                      <TableRow key={c.id} hover sx={{ cursor: 'pointer', '&:last-of-type td': { borderBottom: 0 } }} onClick={() => onOpen(c.id)}>
+                        <TableCell sx={{ width: 220 }}>
+                          <Stack direction="row" alignItems="center" spacing={0.75}>
+                            <IconCornerDownRight size={16} color={theme.palette.text.disabled} />
+                            <Chip size="small" label={c.batch_code} sx={{ fontFamily: 'monospace', fontWeight: 700, borderRadius: 1.5 }} />
+                          </Stack>
+                        </TableCell>
+                        <TableCell>
+                          <Chip size="small" variant="outlined" label={categories[c.handling_category] || 'Group'} sx={{ fontWeight: 600 }} />
+                        </TableCell>
+                        <TableCell sx={{ minWidth: 130 }}><Typography variant="body2" fontWeight={600} noWrap>{qty(c)}</Typography></TableCell>
+                        <TableCell><Typography variant="body2" noWrap>{c.location || '—'}</Typography></TableCell>
+                        <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                          <Chip size="small" label={c.status_label} color={STATUS_COLOR[c.status] || 'default'} sx={{ fontWeight: 700, borderRadius: 1.5 }} />
+                          {c.blocked && <Chip size="small" icon={<IconLock size={12} />} label="On hold" color="error" variant="outlined" sx={{ ml: 0.5, fontWeight: 700 }} />}
+                        </TableCell>
+                        <TableCell sx={{ maxWidth: 300 }}>
+                          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>{(c.tags || []).map((t) => <TagChip key={t.id} tag={t} />)}</Box>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </Box>
+            </Collapse>
+          </TableCell>
+        </TableRow>
+      )}
+    </>
+  );
+};
+
 const WarehouseTracking = () => {
   const navigate = useNavigate();
   const theme = useTheme();
@@ -62,7 +153,8 @@ const WarehouseTracking = () => {
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [tags, setTags] = useState([]);
-  const [meta, setMeta] = useState({ statuses: {} });
+  const [meta, setMeta] = useState({ statuses: {}, categories: {} });
+  const [expanded, setExpanded] = useState(() => new Set());
   const [summary, setSummary] = useState(null);
   const [scanCode, setScanCode] = useState('');
   const [scanError, setScanError] = useState('');
@@ -91,6 +183,11 @@ const WarehouseTracking = () => {
     }
   }, [page, rowsPerPage, search, status, customer, location, tagId, blocked, dateFrom, dateTo]);
   useEffect(() => { load(); }, [load]);
+
+  const toggleRow = (id) => setExpanded((prev) => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const withKids = rows.filter((r) => (r.children || []).length);
+  const allOpen = withKids.length > 0 && withKids.every((r) => expanded.has(r.id));
+  const toggleAll = () => setExpanded(allOpen ? new Set() : new Set(withKids.map((r) => r.id)));
 
   const doScan = async (e) => {
     e.preventDefault();
@@ -173,12 +270,22 @@ const WarehouseTracking = () => {
             <ListDateRangeFilter dateFrom={dateFrom} dateTo={dateTo} onFromChange={(v) => { setDateFrom(v); setPage(0); }} onToChange={(v) => { setDateTo(v); setPage(0); }} onClear={() => { setDateFrom(''); setDateTo(''); setPage(0); }} helperText="Received date" compact />
           </Box>
         </Box>
-        <TableContainer sx={{ overflowX: 'auto' }}>
-          <Table size="small">
+        <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ px: 2, py: 1, borderBottom: '1px solid', borderColor: 'divider' }}>
+          <Typography variant="body2" color="text.secondary">
+            {total} batch{total === 1 ? '' : 'es'}{withKids.length ? ` · ${withKids.length} split into groups on this page` : ''}
+          </Typography>
+          {withKids.length > 0 && (
+            <Button size="small" onClick={toggleAll} startIcon={allOpen ? <IconArrowsMinimize size={16} /> : <IconArrowsMaximize size={16} />} sx={{ borderRadius: 2 }}>
+              {allOpen ? 'Collapse all groups' : 'Expand all groups'}
+            </Button>
+          )}
+        </Stack>
+        <TableContainer sx={{ overflowX: 'auto', maxHeight: '65vh' }}>
+          <Table size="small" stickyHeader>
             <TableHead>
-              <TableRow sx={{ bgcolor: alpha(theme.palette.primary.main, 0.04) }}>
+              <TableRow>
                 {['Batch', 'Item', 'Customer', 'Quantity', 'Location', 'Status', 'Tags', 'Received'].map((h) => (
-                  <TableCell key={h} sx={{ fontWeight: 700, fontSize: '0.7rem', textTransform: 'uppercase', letterSpacing: 0.5, py: 1.5, whiteSpace: 'nowrap', color: 'text.secondary' }}>{h}</TableCell>
+                  <TableCell key={h} sx={HEAD_SX}>{h}</TableCell>
                 ))}
               </TableRow>
             </TableHead>
@@ -188,24 +295,7 @@ const WarehouseTracking = () => {
               ) : rows.length === 0 ? (
                 <TableRow><TableCell colSpan={8} align="center" sx={{ py: 8 }}><Typography color="text.secondary" fontWeight={600}>No material found</Typography></TableCell></TableRow>
               ) : rows.map((r) => (
-                <TableRow key={r.id} hover sx={{ cursor: 'pointer' }} onClick={() => navigate(`/erp/warehouse/batch/${r.id}`)}>
-                  <TableCell>
-                    <Chip size="small" label={r.batch_code} sx={{ fontFamily: 'monospace', fontWeight: 700, bgcolor: alpha(theme.palette.primary.main, 0.08), color: 'primary.main', borderRadius: 1.5 }} />
-                    {r.parent_batch_id ? <Typography variant="caption" color="text.secondary" display="block">split batch</Typography> : null}
-                  </TableCell>
-                  <TableCell><Typography variant="body2" fontWeight={600} noWrap sx={{ maxWidth: 200 }}>{r.item_name}</Typography></TableCell>
-                  <TableCell><Typography variant="body2" noWrap sx={{ maxWidth: 160 }}>{r.customer_name || '—'}</Typography></TableCell>
-                  <TableCell><Typography variant="body2" noWrap>{Number(r.quantity).toLocaleString()} {r.unit_of_measure || ''}</Typography></TableCell>
-                  <TableCell><Typography variant="body2" noWrap>{r.location || '—'}</Typography></TableCell>
-                  <TableCell>
-                    <Chip size="small" label={r.status_label} color={STATUS_COLOR[r.status] || 'default'} sx={{ fontWeight: 700, borderRadius: 1.5 }} />
-                    {r.blocked && <Chip size="small" icon={<IconLock size={12} />} label="On hold" color="error" variant="outlined" sx={{ ml: 0.5, fontWeight: 700 }} />}
-                  </TableCell>
-                  <TableCell sx={{ maxWidth: 280 }}>
-                    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>{(r.tags || []).map((t) => <TagChip key={t.id} tag={t} />)}</Box>
-                  </TableCell>
-                  <TableCell><Typography variant="body2" color="text.secondary" noWrap>{r.received_at ? String(r.received_at).slice(0, 10) : '—'}</Typography></TableCell>
-                </TableRow>
+                <BatchRow key={r.id} r={r} open={expanded.has(r.id)} onToggle={toggleRow} categories={meta.categories || {}} onOpen={(id) => navigate(`/erp/warehouse/batch/${id}`)} />
               ))}
             </TableBody>
           </Table>

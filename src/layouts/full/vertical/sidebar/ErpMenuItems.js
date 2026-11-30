@@ -141,8 +141,7 @@ const ErpMenuItems = [
   heading('Operations'),
   item('GRN', '/erp/grn', IconPackage, { permission: 'grn.read' }),
   item('Outbound', '/erp/outbound', IconTruckDelivery, { permission: 'outbound.read' }),
-  item('Inventory', '/erp/inventory', IconBoxSeam, { permission: 'grn.read' }),
-  item('Material Tracking', '/erp/warehouse', IconBoxSeam, { permission: 'grn.read' }),
+  item('Inventory (Material Tracking)', '/erp/warehouse', IconBoxSeam, { permission: 'grn.read' }),
   item('Work Orders', '/erp/work-orders', IconHammer, { permission: 'operations.read' }),
   item('Pickup Report', '/erp/pickup-report', IconClipboardCheck, { permission: 'operations.read' }),
 

@@ -234,14 +234,14 @@ const WarehouseTracking = () => {
   const reset = (fn) => (e) => { fn(e.target.value); setPage(0); };
 
   return (
-    <PageContainer title="Material tracking" description="Warehouse material tracking and tag-based segregation">
+    <PageContainer title="Inventory (Material Tracking)" description="Warehouse material tracking and tag-based segregation">
       <Stack direction="row" justifyContent="space-between" alignItems="center" mb={3} flexWrap="wrap" gap={2}>
         <Stack direction="row" spacing={2} alignItems="center">
           <Box sx={{ width: 46, height: 46, borderRadius: 2.5, bgcolor: alpha(theme.palette.primary.main, 0.1), display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <IconBoxSeam size={24} color={theme.palette.primary.main} />
           </Box>
           <Box>
-            <Typography variant="h4" fontWeight={800}>Material Tracking</Typography>
+            <Typography variant="h4" fontWeight={800}>Inventory (Material Tracking)</Typography>
             <Typography variant="body2" color="text.secondary">Every received lot: tags, location, segregation and history</Typography>
           </Box>
         </Stack>

@@ -66,7 +66,7 @@ const stockOf = (r) => {
   return { received, sold, disposed, transferred, inStock: Math.max(0, received - sold - disposed - transferred) };
 };
 
-/** In stock and Sold cells. `rows` may mix units (a receipt), so figures are totalled per unit. */
+/** Total (still in stock) and Sold cells. `rows` may mix units (a receipt), so figures are totalled per unit. */
 const StockCells = ({ rows, bar, strong = true }) => {
   const units = new Map();
   rows.forEach((r) => {
@@ -84,7 +84,6 @@ const StockCells = ({ rows, bar, strong = true }) => {
         {entries.map(([unit, u]) => (
           <Box key={unit}>
             <Typography variant="body2" fontWeight={strong ? 800 : 600} noWrap color={u.inStock > 0 ? 'text.primary' : 'text.disabled'}>{withUnit(u.inStock, unit)}</Typography>
-            {u.inStock < u.received && <Typography variant="caption" color="text.secondary" noWrap display="block">of {withUnit(u.received, unit)} received</Typography>}
           </Box>
         ))}
         {bar}
@@ -362,7 +361,7 @@ const WarehouseTracking = () => {
           <Table size="small" stickyHeader>
             <TableHead>
               <TableRow>
-                {['Batch', 'Item', 'Customer', 'In stock', 'Sold', 'Location', 'Status', 'Tags', 'Received'].map((h) => (
+                {['Batch', 'Item', 'Customer', 'Total', 'Sold', 'Location', 'Status', 'Tags', 'Received'].map((h) => (
                   <TableCell key={h} sx={HEAD_SX}>{h}</TableCell>
                 ))}
               </TableRow>

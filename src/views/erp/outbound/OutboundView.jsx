@@ -33,6 +33,7 @@ const OutboundView = () => {
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [downloading, setDownloading] = useState(false);
   const [notice, setNotice] = useState('');
   const [companies, setCompanies] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
@@ -157,8 +158,17 @@ const OutboundView = () => {
           </Box>
         </Stack>
         {ob.gatepass_number && (
-          <Button variant="outlined" startIcon={<IconDownload size={18} />} onClick={() => apiService.downloadGatepassPdf(ob.id, ob.gatepass_number).catch((e) => setError(e.message))}>
-            Download gatepass
+          <Button
+            variant="outlined"
+            disabled={downloading}
+            startIcon={downloading ? <CircularProgress size={18} color="inherit" /> : <IconDownload size={18} />}
+            onClick={async () => {
+              setError('');
+              setDownloading(true);
+              try { await apiService.downloadGatepassPdf(ob.id, ob.gatepass_number); } catch (e) { setError(e.message); } finally { setDownloading(false); }
+            }}
+          >
+            {downloading ? 'Downloading…' : 'Download gatepass'}
           </Button>
         )}
       </Stack>

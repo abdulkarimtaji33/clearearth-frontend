@@ -276,7 +276,7 @@ const OutboundView = () => {
               <TableRow>
                 <TableCell sx={{ fontWeight: 700 }}>Batch</TableCell>
                 <TableCell sx={{ fontWeight: 700 }}>Item</TableCell>
-                <TableCell sx={{ fontWeight: 700, width: 160 }}>Amount</TableCell>
+                <TableCell sx={{ fontWeight: 700, width: 160 }}>Quantity</TableCell>
                 {showValue && <TableCell sx={{ fontWeight: 700, width: 170 }} align="right">{isFoc ? 'Value of Material (VoM) / unit' : 'Price / unit'} ({ob?.currency || 'AED'})</TableCell>}
                 {showValue && <TableCell sx={{ fontWeight: 700, width: 120 }} align="right">Total ({ob?.currency || 'AED'})</TableCell>}
                 {editable && <TableCell sx={{ width: 48 }} />}

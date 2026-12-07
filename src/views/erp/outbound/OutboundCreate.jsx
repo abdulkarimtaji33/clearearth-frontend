@@ -108,7 +108,7 @@ const OutboundCreate = () => {
           <Table size="small">
             <TableHead>
               <TableRow>
-                <TableCell>Batch</TableCell><TableCell>Item</TableCell><TableCell align="right">Amount</TableCell>
+                <TableCell>Batch</TableCell><TableCell>Item</TableCell><TableCell align="right">Quantity</TableCell>
                 {showPrice && <TableCell align="right" sx={{ width: 160 }}>Price / unit</TableCell>}
                 {showPrice && <TableCell align="right">Total</TableCell>}
               </TableRow>

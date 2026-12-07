@@ -5,7 +5,7 @@ import {
 } from '@mui/material';
 import { alpha, useTheme } from '@mui/material/styles';
 import {
-  IconArrowLeft, IconDownload, IconDeviceFloppy, IconPlus, IconTrash, IconTruckDelivery, IconHistory,
+  IconTags, IconArrowLeft, IconDownload, IconDeviceFloppy, IconPlus, IconTrash, IconTruckDelivery, IconHistory,
 } from '@tabler/icons-react';
 import { useNavigate, useParams } from 'react-router';
 import PageContainer from '../../../components/container/PageContainer';
@@ -14,11 +14,12 @@ import apiService from '../../../services/api';
 import { useAuth } from '../../../context/AuthContext';
 import { OUTBOUND_STATUS, OUTBOUND_TYPE } from './OutboundList';
 import BatchPicker from './BatchPicker';
+import GatepassTagsDialog from './GatepassTagsDialog';
 
 const fmt = (n) => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const EVENT_LABEL = {
   created: 'Created', updated: 'Details saved', gatepass_issued: 'Gatepass issued', delivery_requested: 'Delivery date requested',
-  delivery_confirmed: 'Delivery date confirmed', delivery_reschedule_requested: 'Reschedule requested',
+  delivery_confirmed: 'Delivery date confirmed', delivery_reschedule_requested: 'Reschedule requested', gatepass_tags: 'Gatepass tags changed',
 };
 const OutboundView = () => {
   const { id } = useParams();
@@ -34,6 +35,7 @@ const OutboundView = () => {
   const [saving, setSaving] = useState(false);
   const [busy, setBusy] = useState(false);
   const [downloading, setDownloading] = useState(false);
+  const [tagsOpen, setTagsOpen] = useState(false);
   const [notice, setNotice] = useState('');
   const [companies, setCompanies] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
@@ -158,6 +160,8 @@ const OutboundView = () => {
           </Box>
         </Stack>
         {ob.gatepass_number && (
+          <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+          {canUpdate && <Button variant="text" startIcon={<IconTags size={18} />} onClick={() => setTagsOpen(true)}>Gatepass tags</Button>}
           <Button
             variant="outlined"
             disabled={downloading}
@@ -170,6 +174,7 @@ const OutboundView = () => {
           >
             {downloading ? 'Downloading…' : 'Download gatepass'}
           </Button>
+          </Stack>
         )}
       </Stack>
 
@@ -337,6 +342,12 @@ const OutboundView = () => {
           ))}
         </Box>
       </Paper>
+      <GatepassTagsDialog
+        open={tagsOpen}
+        outbound={ob}
+        onClose={() => setTagsOpen(false)}
+        onSaved={(next) => { hydrate(next); setTagsOpen(false); setNotice('Gatepass tags saved.'); }}
+      />
     </PageContainer>
   );
 };

@@ -1383,6 +1383,10 @@ class ApiService {
     return this.post(`/outbound/${id}/request-reschedule`, { note });
   }
 
+  async updateGatepassTags(id, items) {
+    return this.put(`/outbound/${id}/gatepass-tags`, { items });
+  }
+
   async downloadGatepassPdf(id, number) {
     return this._downloadPdf(`${this.baseURL}/outbound/${id}/gatepass`, `gatepass-${String(number || id).replace(/[\\/]/g, '-')}.pdf`);
   }

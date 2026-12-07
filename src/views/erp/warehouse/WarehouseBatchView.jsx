@@ -9,6 +9,7 @@ import { useNavigate, useParams } from 'react-router';
 import PageContainer from '../../../components/container/PageContainer';
 import apiService from '../../../services/api';
 import { STATUS_COLOR, TagChip, TAG_GROUP_LABELS } from './WarehouseTracking';
+import StorageFacilitySelect from '../../../components/erp/StorageFacilitySelect';
 
 const when = (v) => (v ? new Date(v).toLocaleString() : '—');
 const nameOf = (u) => [u?.first_name, u?.last_name].filter(Boolean).join(' ') || 'System';
@@ -234,7 +235,7 @@ const WarehouseBatchView = () => {
                 {conditionTags.map((t) => <MenuItem key={t.id} value={t.id}>{t.name}</MenuItem>)}
               </TextField>
             )}
-            <TextField label={actionKey === 'move' ? 'New location' : 'Destination / location (optional)'} value={form.location || ''} onChange={(e) => setForm({ ...form, location: e.target.value })} required={actionKey === 'move'} />
+            <StorageFacilitySelect valueKey="name" label={actionKey === 'move' ? 'New storage facility' : 'Destination storage facility (optional)'} value={form.location || ''} onChange={(v) => setForm((f) => ({ ...f, location: v }))} required={actionKey === 'move'} sx={{ mt: 1 }} />
             <TextField type="number" label={`Quantity (optional, max ${total})`} value={form.quantity || ''} onChange={(e) => setForm({ ...form, quantity: e.target.value })} inputProps={{ min: 0, max: total, step: 'any' }} />
             <TextField label="Notes" multiline minRows={2} value={form.notes || ''} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
           </Stack>
@@ -261,7 +262,7 @@ const WarehouseBatchView = () => {
                   {Object.entries(meta.categories).map(([k, v]) => <MenuItem key={k} value={k}>{v}</MenuItem>)}
                 </TextField>
                 <TextField size="small" type="number" label="Quantity" value={g.quantity} onChange={(e) => setGroups(groups.map((x, j) => (j === i ? { ...x, quantity: e.target.value } : x)))} sx={{ width: 130 }} inputProps={{ min: 0, step: 'any' }} />
-                <TextField size="small" label="Location (optional)" value={g.location} onChange={(e) => setGroups(groups.map((x, j) => (j === i ? { ...x, location: e.target.value } : x)))} sx={{ flex: 1 }} />
+                <StorageFacilitySelect valueKey="name" size="small" label="Storage facility (optional)" value={g.location} onChange={(v) => setGroups((all) => all.map((x, j) => (j === i ? { ...x, location: v } : x)))} sx={{ flex: 1 }} />
                 <IconButton size="small" onClick={() => setGroups(groups.filter((_, j) => j !== i))} disabled={groups.length === 1}><IconTrash size={16} /></IconButton>
               </Stack>
             ))}

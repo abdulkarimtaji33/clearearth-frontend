@@ -1346,6 +1346,14 @@ class ApiService {
     return this.get('/grn/facilities');
   }
 
+  async updateStorageFacility(id, name) {
+    return this.patch(`/grn/facilities/${id}`, { name });
+  }
+
+  async deleteStorageFacility(id) {
+    return this.delete(`/grn/facilities/${id}`);
+  }
+
   async createStorageFacility(name) {
     return this.post('/grn/facilities', { name });
   }

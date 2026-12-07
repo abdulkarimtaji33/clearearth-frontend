@@ -10,6 +10,7 @@ import PageContainer from '../../../components/container/PageContainer';
 import UomSelectField from '../../../components/erp/UomSelectField';
 import apiService from '../../../services/api';
 import GrnEvidenceThumbs from './GrnEvidenceThumbs';
+import StorageFacilitySelect from '../../../components/erp/StorageFacilitySelect';
 
 const emptyItem = () => ({
   itemName: '', materialTypeId: '', quantity: '', unitOfMeasure: 'kg',
@@ -27,6 +28,7 @@ const GrnForm = () => {
   const [notes, setNotes] = useState('');
   const [facilities, setFacilities] = useState([]);
   const [facilityId, setFacilityId] = useState('');
+  const [savedFacilityName, setSavedFacilityName] = useState('');
   const [disposedWithout, setDisposedWithout] = useState(false);
   const [driverComment, setDriverComment] = useState('');
   const [items, setItems] = useState([emptyItem()]);
@@ -81,6 +83,7 @@ const GrnForm = () => {
           setNotes(g.notes || '');
           setFacilityId(g.storage_facility_id ? String(g.storage_facility_id) : '');
           setDisposedWithout(Boolean(g.disposed_without_facility));
+          setSavedFacilityName(g.storageFacility?.name || '');
           setDriverComment(g.driver_comment || '');
           setItems(
             (g.items || []).length
@@ -279,17 +282,13 @@ const GrnForm = () => {
         </Box>
         <Box sx={{ p: 2.5 }}>
           <Stack spacing={2}>
-            <TextField
-              select
-              fullWidth
-              label="Storage facility"
+            <StorageFacilitySelect
               value={disposedWithout ? '' : facilityId}
-              onChange={(e) => setFacilityId(e.target.value)}
+              onChange={setFacilityId}
+              current={facilities.find((f) => String(f.id) === String(facilityId))?.name || savedFacilityName}
               disabled={disposedWithout}
               helperText={disposedWithout ? 'Not needed: the waste did not come to a facility' : 'Where the goods are stored. It appears on the GRN and is needed to submit it.'}
-            >
-              {facilities.map((f) => <MenuItem key={f.id} value={String(f.id)}>{f.name}</MenuItem>)}
-            </TextField>
+            />
             <FormControlLabel
               control={<Checkbox checked={disposedWithout} onChange={(e) => setDisposedWithout(e.target.checked)} />}
               label="Disposed without coming to the facility"

@@ -34,9 +34,10 @@ import {
   Tooltip,
   Popover,
   CircularProgress,
+  ToggleButton, ToggleButtonGroup,
 } from '@mui/material';
 import { alpha, useTheme } from '@mui/material/styles';
-import { IconPlus, IconEdit, IconTrash, IconSearch, IconEye, IconFilterOff, IconFilter, IconChevronDown, IconChevronUp, IconDotsVertical, IconBriefcase, IconCheck, IconX } from '@tabler/icons-react';
+import { IconPlus, IconEdit, IconTrash, IconSearch, IconEye, IconFilterOff, IconFilter, IconChevronDown, IconChevronUp, IconDotsVertical, IconBriefcase, IconHome, IconCheck, IconX } from '@tabler/icons-react';
 import { useNavigate } from 'react-router';
 import PageContainer from '../../../components/container/PageContainer';
 import ListDateRangeFilter from '../../../components/erp/ListDateRangeFilter';
@@ -234,7 +235,7 @@ const DealList = () => {
   const allowDealDetails = canViewDealDetails(user);
   const canEditDeals = hasPermission('deals.update');
   const canDirectApprove = canDirectManagerApprove(user);
-  const tableColSpan = hideDealAmounts ? 6 : 7;
+  const tableColSpan = (hideDealAmounts ? 6 : 7) + 1;
   const [deals, setDeals] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -242,6 +243,7 @@ const DealList = () => {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [paymentStatusFilter, setPaymentStatusFilter] = useState('');
+  const [channelFilter, setChannelFilter] = useState('');
   const [companyFilter, setCompanyFilter] = useState(null);
   const [contactFilter, setContactFilter] = useState(null);
   const [assignedToFilter, setAssignedToFilter] = useState(null);
@@ -274,7 +276,7 @@ const DealList = () => {
 
   const pageSize = 10;
 
-  useEffect(() => { fetchDeals(); }, [page, search, statusFilter, paymentStatusFilter, companyFilter, contactFilter, assignedToFilter, productFilter, minAmountFilter, maxAmountFilter, dateFrom, dateTo]);
+  useEffect(() => { fetchDeals(); }, [page, search, statusFilter, paymentStatusFilter, channelFilter, companyFilter, contactFilter, assignedToFilter, productFilter, minAmountFilter, maxAmountFilter, dateFrom, dateTo]);
   useEffect(() => { fetchRelatedData(); }, []);
   useEffect(() => {
     apiService.getTenant().then((res) => {
@@ -303,6 +305,7 @@ const DealList = () => {
       const params = { page, pageSize, search };
       if (statusFilter) params.status = statusFilter;
       if (paymentStatusFilter) params.paymentStatus = paymentStatusFilter;
+      if (channelFilter) params.pickupChannel = channelFilter;
       if (companyFilter) params.companyId = companyFilter.id;
       if (contactFilter) params.contactId = contactFilter.id;
       if (assignedToFilter) params.assignedTo = assignedToFilter.id;
@@ -326,7 +329,7 @@ const DealList = () => {
   };
 
   const handleClearFilters = () => {
-    setSearch(''); setStatusFilter(''); setPaymentStatusFilter('');
+    setSearch(''); setStatusFilter(''); setPaymentStatusFilter(''); setChannelFilter('');
     setCompanyFilter(null); setContactFilter(null); setAssignedToFilter(null);
     setProductFilter(null); setMinAmountFilter(''); setMaxAmountFilter('');
     setDateFrom(''); setDateTo(''); setPage(1);
@@ -345,7 +348,7 @@ const DealList = () => {
     }
   };
 
-  const hasFilters = search || statusFilter || paymentStatusFilter || companyFilter || contactFilter || assignedToFilter || productFilter || minAmountFilter || maxAmountFilter || dateFrom || dateTo;
+  const hasFilters = search || statusFilter || paymentStatusFilter || channelFilter || companyFilter || contactFilter || assignedToFilter || productFilter || minAmountFilter || maxAmountFilter || dateFrom || dateTo;
 
   const handleStatusUpdated = (dealId, newStatus, lossReason) => {
     setDeals(prev => prev.map(d => d.id === dealId ? { ...d, status: newStatus, loss_reason: lossReason ?? d.loss_reason } : d));
@@ -458,6 +461,14 @@ const DealList = () => {
                 }}
                 sx={{ minWidth: 260, flex: 1 }}
               />
+              <ToggleButtonGroup
+                exclusive size="small" color="primary" value={channelFilter} aria-label="Pickup channel"
+                onChange={(_, v) => { if (v !== null) { setChannelFilter(v); setPage(1); } }}
+              >
+                <ToggleButton value="" sx={{ px: 1.5 }}>All</ToggleButton>
+                <ToggleButton value="home_pickup" sx={{ px: 1.5, whiteSpace: 'nowrap' }}><IconHome size={15} style={{ marginRight: 6 }} />Home pickup</ToggleButton>
+                <ToggleButton value="normal" sx={{ px: 1.5 }}>Normal</ToggleButton>
+              </ToggleButtonGroup>
               <Button
                 variant={filtersExpanded ? 'contained' : 'outlined'}
                 color={hasFilters ? 'primary' : 'inherit'}
@@ -529,6 +540,7 @@ const DealList = () => {
                 <TableRow sx={{ bgcolor: alpha(theme.palette.primary.main, 0.04) }}>
                   <TableCell sx={{ fontWeight: 700, color: 'text.secondary', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: 0.5 }}>Deal</TableCell>
                   <TableCell sx={{ fontWeight: 700, color: 'text.secondary', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: 0.5 }}>Company</TableCell>
+                  <TableCell sx={{ fontWeight: 700, color: 'text.secondary', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: 0.5 }}>Channel</TableCell>
                   {!hideDealAmounts && (
                   <TableCell sx={{ fontWeight: 700, color: 'text.secondary', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: 0.5 }} align="right">Total</TableCell>
                   )}
@@ -576,6 +588,11 @@ const DealList = () => {
                       </TableCell>
                       <TableCell>
                         <Typography variant="body2">{deal.company?.company_name || <Box component="span" sx={{ color: 'text.disabled' }}>—</Box>}</Typography>
+                      </TableCell>
+                      <TableCell>
+                        {deal.pickup_channel === 'home_pickup'
+                          ? <Chip size="small" color="secondary" icon={<IconHome size={14} />} label="Home pickup" sx={{ fontWeight: 700 }} />
+                          : <Chip size="small" variant="outlined" label="Normal" />}
                       </TableCell>
                       {!hideDealAmounts && (
                       <TableCell align="right">

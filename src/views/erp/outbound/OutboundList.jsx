@@ -1,13 +1,14 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import {
   Box, Typography, Stack, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Chip,
-  CircularProgress, Alert, TablePagination, TextField, MenuItem, Link, InputAdornment,
+  Button, CircularProgress, Alert, TablePagination, TextField, MenuItem, Link, InputAdornment,
 } from '@mui/material';
 import { alpha, useTheme } from '@mui/material/styles';
-import { IconTruckDelivery, IconFileCheck, IconFilter, IconSearch } from '@tabler/icons-react';
+import { IconPlus, IconTruckDelivery, IconFileCheck, IconFilter, IconSearch } from '@tabler/icons-react';
 import { useNavigate, useSearchParams } from 'react-router';
 import PageContainer from '../../../components/container/PageContainer';
 import apiService from '../../../services/api';
+import { useAuth } from '../../../context/AuthContext';
 import { getClientLabel, getSalesPerson } from '../grn/grnDisplayHelpers';
 
 export const OUTBOUND_STATUS = {
@@ -18,6 +19,7 @@ export const OUTBOUND_TYPE = { sale: 'Sale', disposed: 'Disposed', free_service:
 
 const OutboundList = () => {
   const navigate = useNavigate();
+  const { hasPermission } = useAuth();
   const theme = useTheme();
   const [params] = useSearchParams();
   const [rows, setRows] = useState([]);
@@ -71,11 +73,13 @@ const OutboundList = () => {
           <Box>
             <Typography variant="h4" fontWeight={800}>Outbound</Typography>
             <Typography variant="body2" color="text.secondary">
-              {total} record{total !== 1 ? 's' : ''} · one entry is created automatically for every GRN. Open an entry to choose the type and issue the gatepass.
+              {total} record{total !== 1 ? 's' : ''} · material leaving the warehouse. Create an entry from the batches that are going out.
             </Typography>
           </Box>
         </Stack>
-        <Chip size="small" label={`${total} total`} variant="outlined" sx={{ fontWeight: 700, borderRadius: 1.5 }} />
+        {hasPermission('outbound.update') && (
+          <Button variant="contained" startIcon={<IconPlus size={18} />} onClick={() => navigate('/erp/outbound/create')}>New outbound</Button>
+        )}
       </Stack>
 
       {error && <Alert severity="error" sx={{ mb: 2, borderRadius: 2 }}>{error}</Alert>}
@@ -123,7 +127,7 @@ const OutboundList = () => {
                   <TableCell colSpan={colSpan} align="center" sx={{ py: 8 }}>
                     <IconFileCheck size={36} color={theme.palette.text.disabled} />
                     <Typography color="text.secondary" mt={1} fontWeight={600}>No outbound entries found</Typography>
-                    <Typography variant="caption" color="text.disabled">Entries appear here as soon as a GRN is created. Try clearing the filters.</Typography>
+                    <Typography variant="caption" color="text.disabled">Use New outbound to send material out, or clear the filters.</Typography>
                   </TableCell>
                 </TableRow>
               ) : rows.map((r) => {
@@ -141,7 +145,7 @@ const OutboundList = () => {
                       <Chip size="small" label={r.outbound_number} sx={{ fontFamily: 'monospace', fontWeight: 700, bgcolor: alpha(theme.palette.primary.main, 0.08), color: 'primary.main', borderRadius: 1.5 }} />
                     </TableCell>
                     <TableCell onClick={(e) => e.stopPropagation()}>
-                      <Link component="button" variant="body2" underline="hover" onClick={() => navigate(`/erp/grn/view/${r.grn_id}`)}>{r.grn?.grn_number || `#${r.grn_id}`}</Link>
+                      <Link component="button" variant="body2" underline="hover" onClick={() => r.grn_id && navigate(`/erp/grn/view/${r.grn_id}`)}>{r.grn?.grn_number || '—'}</Link>
                     </TableCell>
                     <TableCell onClick={(e) => e.stopPropagation()}>
                       {deal ? (

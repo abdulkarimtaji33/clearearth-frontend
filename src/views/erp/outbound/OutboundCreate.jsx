@@ -1,0 +1,150 @@
+import React, { useEffect, useState } from 'react';
+import {
+  Box, Typography, Button, Stack, Paper, Alert, CircularProgress, Grid, TextField, Autocomplete, ToggleButton,
+  ToggleButtonGroup, Table, TableBody, TableCell, TableHead, TableRow, IconButton,
+} from '@mui/material';
+import { IconArrowLeft, IconDeviceFloppy, IconTruckDelivery } from '@tabler/icons-react';
+import { useNavigate } from 'react-router';
+import PageContainer from '../../../components/container/PageContainer';
+import apiService from '../../../services/api';
+import BatchPicker from './BatchPicker';
+
+const fmt = (n) => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+const Section = ({ title, hint, children }) => (
+  <Paper variant="outlined" sx={{ borderRadius: 3, overflow: 'hidden', mb: 2.5 }}>
+    <Box sx={{ px: 2.5, py: 1.75, borderBottom: '1px solid', borderColor: 'divider', bgcolor: 'action.hover' }}>
+      <Typography variant="subtitle2" fontWeight={800}>{title}</Typography>
+      {hint && <Typography variant="caption" color="text.secondary">{hint}</Typography>}
+    </Box>
+    <Box sx={{ p: 2.5 }}>{children}</Box>
+  </Paper>
+);
+
+const OutboundCreate = () => {
+  const navigate = useNavigate();
+  const [selected, setSelected] = useState({});
+  const [prices, setPrices] = useState({});
+  const [type, setType] = useState('');
+  const [company, setCompany] = useState(null);
+  const [supplier, setSupplier] = useState(null);
+  const [vehicleNo, setVehicleNo] = useState('');
+  const [personInCharge, setPersonInCharge] = useState('');
+  const [description, setDescription] = useState('');
+  const [companies, setCompanies] = useState([]);
+  const [suppliers, setSuppliers] = useState([]);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    apiService.getOutboundParties().then((r) => {
+      setCompanies(r.data?.companies || []);
+      setSuppliers(r.data?.suppliers || []);
+    }).catch(() => {});
+  }, []);
+
+  const lines = Object.values(selected);
+  const isSale = type === 'sale';
+  const showPrice = isSale || lines.some((l) => l.batch.deal_type === 'free_of_charge');
+  const total = lines.reduce((s, l) => s + (Number(l.quantity) || 0) * (Number(prices[l.batch.id]) || 0), 0);
+
+  const save = async () => {
+    setError('');
+    if (!lines.length) { setError('Pick at least one batch from the warehouse'); return; }
+    try {
+      setSaving(true);
+      const res = await apiService.createOutbound({
+        outboundType: type || null,
+        companyId: isSale ? company?.id || null : null,
+        supplierId: type && !isSale ? supplier?.id || null : null,
+        vehicleNo, personInCharge, description,
+        lines: lines.map((l) => ({ batchId: l.batch.id, quantity: Number(l.quantity), unitValue: prices[l.batch.id] === undefined || prices[l.batch.id] === '' ? null : Number(prices[l.batch.id]) })),
+      });
+      if (res.success) navigate(`/erp/outbound/view/${res.data.id}`);
+      else setError(res.message || 'Could not save');
+    } catch (e) { setError(e.message); } finally { setSaving(false); }
+  };
+
+  return (
+    <PageContainer title="New outbound" description="New outbound entry">
+      <Stack direction="row" alignItems="center" spacing={1.5} mb={2.5}>
+        <IconButton onClick={() => navigate('/erp/outbound')} aria-label="Back"><IconArrowLeft size={20} /></IconButton>
+        <IconTruckDelivery size={26} />
+        <Box>
+          <Typography variant="h4" fontWeight={800}>New outbound</Typography>
+          <Typography variant="body2" color="text.secondary">Pick the material that is leaving, then say where it goes.</Typography>
+        </Box>
+      </Stack>
+
+      {error && <Alert severity="error" sx={{ mb: 2, borderRadius: 2 }} onClose={() => setError('')}>{error}</Alert>}
+
+      <Section title="1. Material leaving" hint="Choose item batches or split groups from the warehouse and how much of each.">
+        <BatchPicker selected={selected} onChange={setSelected} />
+      </Section>
+
+      <Section title="2. Where it goes" hint="Choose a type to issue the gatepass now, or leave it empty to save a draft.">
+        <ToggleButtonGroup exclusive size="small" color="primary" value={type || null} onChange={(_, v) => setType(v || '')} sx={{ mb: 2 }}>
+          <ToggleButton value="sale" sx={{ px: 2.5 }}>Sale</ToggleButton>
+          <ToggleButton value="disposed" sx={{ px: 2.5 }}>Disposed</ToggleButton>
+          <ToggleButton value="free_service" sx={{ px: 2.5 }}>Free service</ToggleButton>
+        </ToggleButtonGroup>
+        {type && (
+          <Autocomplete
+            sx={{ mb: 2 }} options={isSale ? companies : suppliers} value={isSale ? company : supplier}
+            getOptionLabel={(o) => o?.company_name || ''} isOptionEqualToValue={(a, b) => a.id === b.id}
+            onChange={(_, v) => (isSale ? setCompany(v) : setSupplier(v))}
+            renderInput={(p) => <TextField {...p} label={isSale ? 'Client' : 'Vendor'} required />}
+          />
+        )}
+        <Grid container spacing={2} mb={2}>
+          <Grid size={{ xs: 12, sm: 6 }}><TextField fullWidth label="Vehicle no" required={Boolean(type)} value={vehicleNo} onChange={(e) => setVehicleNo(e.target.value)} /></Grid>
+          <Grid size={{ xs: 12, sm: 6 }}><TextField fullWidth label="Person in charge" required={Boolean(type)} value={personInCharge} onChange={(e) => setPersonInCharge(e.target.value)} /></Grid>
+        </Grid>
+        <TextField fullWidth multiline rows={2} label="Description" value={description} onChange={(e) => setDescription(e.target.value)} />
+      </Section>
+
+      {lines.length > 0 && (
+        <Section title="3. Summary">
+          <Table size="small">
+            <TableHead>
+              <TableRow>
+                <TableCell>Batch</TableCell><TableCell>Item</TableCell><TableCell align="right">Amount</TableCell>
+                {showPrice && <TableCell align="right" sx={{ width: 160 }}>Price / unit</TableCell>}
+                {showPrice && <TableCell align="right">Total</TableCell>}
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {lines.map((l) => (
+                <TableRow key={l.batch.id}>
+                  <TableCell sx={{ fontFamily: 'monospace', fontWeight: 700 }}>{l.batch.batch_code}</TableCell>
+                  <TableCell>{l.batch.item_name}</TableCell>
+                  <TableCell align="right">{l.quantity} {l.batch.unit_of_measure}</TableCell>
+                  {showPrice && <TableCell><TextField size="small" type="number" fullWidth value={prices[l.batch.id] ?? ''} onChange={(e) => setPrices((p) => ({ ...p, [l.batch.id]: e.target.value }))} inputProps={{ min: 0, step: 'any' }} /></TableCell>}
+                  {showPrice && <TableCell align="right">{fmt((Number(l.quantity) || 0) * (Number(prices[l.batch.id]) || 0))}</TableCell>}
+                </TableRow>
+              ))}
+              {showPrice && (
+                <TableRow><TableCell colSpan={4} align="right" sx={{ fontWeight: 800 }}>Total value</TableCell><TableCell align="right" sx={{ fontWeight: 800 }}>{fmt(total)}</TableCell></TableRow>
+              )}
+            </TableBody>
+          </Table>
+          {type && (
+            <Alert severity="info" sx={{ mt: 2, borderRadius: 2 }}>
+              Creating the gatepass marks this material as {isSale ? 'Sold' : 'Disposed'} in the warehouse. It cannot be changed afterwards.
+            </Alert>
+          )}
+        </Section>
+      )}
+
+      <Stack direction="row" justifyContent="flex-end" spacing={1.5} mb={3}>
+        <Button onClick={() => navigate('/erp/outbound')}>Cancel</Button>
+        <Button variant="contained" size="large" disabled={saving || !lines.length} onClick={save}
+          startIcon={saving ? <CircularProgress size={18} color="inherit" /> : <IconDeviceFloppy size={18} />}>
+          {type ? 'Create gatepass' : 'Save draft'}
+        </Button>
+      </Stack>
+    </PageContainer>
+  );
+};
+
+export default OutboundCreate;

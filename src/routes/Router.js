@@ -98,6 +98,7 @@ const GrnList = Loadable(lazyWithChunkReload(() => import('../views/erp/grn/GrnL
 const GrnForm = Loadable(lazyWithChunkReload(() => import('../views/erp/grn/GrnForm')));
 const GrnView = Loadable(lazyWithChunkReload(() => import('../views/erp/grn/GrnView')));
 const OutboundList = Loadable(lazyWithChunkReload(() => import('../views/erp/outbound/OutboundList')));
+const OutboundCreate = Loadable(lazyWithChunkReload(() => import('../views/erp/outbound/OutboundCreate')));
 const OutboundView = Loadable(lazyWithChunkReload(() => import('../views/erp/outbound/OutboundView')));
 const RegisterList = Loadable(lazyWithChunkReload(() => import('../views/erp/registers/RegisterList')));
 const PickupReport = Loadable(lazyWithChunkReload(() => import('../views/erp/operations/PickupReport')));
@@ -256,6 +257,7 @@ const Router = createBrowserRouter([
       { path: '/erp/grn/edit/:id', element: <GrnForm /> },
       { path: '/erp/grn/view/:id', element: <GrnView /> },
       { path: '/erp/outbound', element: <OutboundList /> },
+      { path: '/erp/outbound/create', element: <OutboundCreate /> },
       { path: '/erp/outbound/view/:id', element: <OutboundView /> },
       { path: '/erp/registers/:kind', element: <RegisterList /> },
       { path: '/erp/pickup-report', element: <PickupReport /> },

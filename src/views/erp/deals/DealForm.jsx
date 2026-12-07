@@ -280,6 +280,7 @@ const DealForm = () => {
     lossReason: '',
     assignedTo: null,
     termsAndConditionsIds: [],
+    pickupChannel: 'normal',
     dealType: 'offer_to_purchase',
     logisticsKind: '',
     containerType: null,
@@ -471,6 +472,7 @@ const DealForm = () => {
           termsAndConditionsIds: (d.termsList && d.termsList.length > 0)
             ? d.termsList.map((t) => t.id)
             : (d.terms_and_conditions_id ? [d.terms_and_conditions_id] : []),
+          pickupChannel: d.pickup_channel || 'normal',
           dealType: d.deal_type || 'offer_to_purchase',
           logisticsKind: resolveLogisticsKind(d),
           containerType: d.container_type || null,
@@ -1113,6 +1115,18 @@ const DealForm = () => {
                   <Divider sx={{ mb: 4 }} />
                   
                   <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+                    <TextField
+                      select
+                      label="Pickup channel"
+                      name="pickupChannel"
+                      value={values.pickupChannel || 'normal'}
+                      onChange={handleChange}
+                      SelectProps={{ native: false }}
+                      sx={{ maxWidth: 320, '& .MuiOutlinedInput-root': { borderRadius: 2 } }}
+                    >
+                      <MenuItem value="normal">Normal</MenuItem>
+                      <MenuItem value="home_pickup">Home pickup</MenuItem>
+                    </TextField>
                     <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: '2fr 1fr 1fr' }, gap: 3 }}>
                       <TextField
                         fullWidth

@@ -1350,7 +1350,15 @@ class ApiService {
     return this.post('/grn/facilities', { name });
   }
 
-  // Outbound (entries are created automatically with each GRN, so there is no create call)
+  // Outbound entries are built from warehouse batches
+  async getOutboundBatches(params) {
+    return this.get('/outbound/available-batches', params);
+  }
+
+  async createOutbound(data) {
+    return this.post('/outbound', data);
+  }
+
   async getOutbounds(params) {
     return this.get('/outbound', params);
   }

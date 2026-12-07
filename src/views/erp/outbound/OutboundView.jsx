@@ -10,21 +10,18 @@ import {
 } from '@tabler/icons-react';
 import { useNavigate, useParams } from 'react-router';
 import PageContainer from '../../../components/container/PageContainer';
-import UomSelectField from '../../../components/erp/UomSelectField';
 import PickupDatePanel from '../../../components/erp/PickupDatePanel';
 import apiService from '../../../services/api';
-import useUnitsOfMeasure from '../../../hooks/useUnitsOfMeasure';
 import { useAuth } from '../../../context/AuthContext';
 import { OUTBOUND_STATUS, OUTBOUND_TYPE } from './OutboundList';
 import { getClientLabel } from '../grn/grnDisplayHelpers';
+import BatchPicker from './BatchPicker';
 
 const fmt = (n) => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const EVENT_LABEL = {
   created: 'Created', updated: 'Details saved', gatepass_issued: 'Gatepass issued', delivery_requested: 'Delivery date requested',
   delivery_confirmed: 'Delivery date confirmed', delivery_reschedule_requested: 'Reschedule requested',
 };
-const emptyLine = () => ({ itemName: '', unitOfMeasure: 'kg', quantity: '', unitValue: '', grnItemId: null, materialTypeId: null });
-
 const Ref = ({ icon: Icon, label, children }) => (
   <Stack direction="row" spacing={1.25} alignItems="flex-start">
     <Icon size={18} style={{ marginTop: 2, opacity: 0.6 }} />
@@ -40,8 +37,6 @@ const OutboundView = () => {
   const navigate = useNavigate();
   const theme = useTheme();
   const { hasPermission } = useAuth();
-  const { unitsOfMeasure } = useUnitsOfMeasure();
-  const [uoms, setUoms] = useState([]);
   const canUpdate = hasPermission('outbound.update');
   const canSchedule = hasPermission('outbound.schedule');
 
@@ -61,10 +56,10 @@ const OutboundView = () => {
   const [personInCharge, setPersonInCharge] = useState('');
   const [description, setDescription] = useState('');
   const [lines, setLines] = useState([]);
+  const [picking, setPicking] = useState(false);
+  const [picked, setPicked] = useState({});
   const [reqDate, setReqDate] = useState('');
   const [reqNote, setReqNote] = useState('');
-
-  useEffect(() => { if (unitsOfMeasure?.length) setUoms(unitsOfMeasure); }, [unitsOfMeasure]);
 
   const hydrate = (o) => {
     setOb(o);
@@ -75,9 +70,11 @@ const OutboundView = () => {
     setPersonInCharge(o.person_in_charge || '');
     setDescription(o.description || '');
     setLines((o.items || []).map((i) => ({
-      itemName: i.item_name || '', unitOfMeasure: i.unit_of_measure || 'kg', quantity: String(i.quantity ?? ''),
-      unitValue: i.unit_value != null ? String(i.unit_value) : '', grnItemId: i.grn_item_id, materialTypeId: i.material_type_id,
+      batchId: i.warehouse_batch_id, batchCode: i.batch?.batch_code || null, itemName: i.item_name || '', unitOfMeasure: i.unit_of_measure || '',
+      quantity: String(Number(i.quantity ?? 0)), unitValue: i.unit_value != null ? String(i.unit_value) : '',
     })));
+    setPicked({});
+    setPicking(false);
   };
 
   const load = async () => {
@@ -114,10 +111,7 @@ const OutboundView = () => {
         payload.outboundType = type || null;
         payload.companyId = isSale ? company?.id || null : null;
         payload.supplierId = type && !isSale ? supplier?.id || null : null;
-        payload.items = lines.map((l) => ({
-          itemName: l.itemName, unitOfMeasure: l.unitOfMeasure, quantity: parseFloat(l.quantity),
-          unitValue: l.unitValue === '' ? null : parseFloat(l.unitValue), grnItemId: l.grnItemId, materialTypeId: l.materialTypeId,
-        }));
+        payload.lines = lines.map((l) => ({ batchId: l.batchId, quantity: parseFloat(l.quantity), unitValue: l.unitValue === '' ? null : parseFloat(l.unitValue) }));
       }
       const res = await apiService.updateOutbound(id, payload);
       if (res.success) {
@@ -125,6 +119,17 @@ const OutboundView = () => {
         setNotice(!completed && type ? `Saved. Gatepass ${res.data.gatepass_number} was created.` : 'Saved.');
       } else setError(res.message || 'Could not save');
     } catch (e) { setError(e.message); } finally { setSaving(false); }
+  };
+
+  const addPicked = () => {
+    setLines((current) => [
+      ...current,
+      ...Object.values(picked).filter((p) => !current.some((l) => l.batchId === p.batch.id)).map((p) => ({
+        batchId: p.batch.id, batchCode: p.batch.batch_code, itemName: p.batch.item_name, unitOfMeasure: p.batch.unit_of_measure || '', quantity: String(p.quantity), unitValue: '',
+      })),
+    ]);
+    setPicked({});
+    setPicking(false);
   };
 
   const run = async (fn) => {
@@ -175,7 +180,7 @@ const OutboundView = () => {
 
       <Paper variant="outlined" sx={{ p: 2.5, mb: 2.5, borderRadius: 3 }}>
         <Grid container spacing={2.5}>
-          <Grid item xs={12} sm={6} md={3}>
+          <Grid size={{ xs: 12, sm: 6, md: 3 }}>
             <Ref icon={IconPackage} label="GRN">
               <Link component="button" variant="body2" fontWeight={700} underline="hover" onClick={() => navigate(`/erp/grn/view/${ob.grn_id}`)}>{ob.grn?.grn_number || `#${ob.grn_id}`}</Link>
               <Typography variant="caption" color="text.secondary" display="block">
@@ -183,17 +188,17 @@ const OutboundView = () => {
               </Typography>
             </Ref>
           </Grid>
-          <Grid item xs={12} sm={6} md={3}>
+          <Grid size={{ xs: 12, sm: 6, md: 3 }}>
             <Ref icon={IconBriefcase} label="Deal">
               {ob.deal ? (
                 <Link component="button" variant="body2" fontWeight={700} underline="hover" onClick={() => navigate(`/erp/deals/view/${ob.deal.id}`)}>{ob.deal.deal_number} {ob.deal.title}</Link>
               ) : <Typography variant="body2">—</Typography>}
             </Ref>
           </Grid>
-          <Grid item xs={12} sm={6} md={3}>
+          <Grid size={{ xs: 12, sm: 6, md: 3 }}>
             <Ref icon={IconBuilding} label="Client / Lead"><Typography variant="body2" fontWeight={700}>{getClientLabel(ob.deal)}</Typography></Ref>
           </Grid>
-          <Grid item xs={12} sm={6} md={3}>
+          <Grid size={{ xs: 12, sm: 6, md: 3 }}>
             <Ref icon={IconHammer} label="Work order">
               {ob.work_order_id ? (
                 <Link component="button" variant="body2" underline="hover" onClick={() => navigate(`/erp/work-orders/view/${ob.work_order_id}`)}>{ob.workOrder?.title || `#${ob.work_order_id}`}</Link>
@@ -261,17 +266,17 @@ const OutboundView = () => {
           )}
 
           <Grid container spacing={2} mb={2}>
-            <Grid item xs={12} sm={6}><TextField fullWidth label="Vehicle no" required={Boolean(type)} value={vehicleNo} onChange={(e) => setVehicleNo(e.target.value)} disabled={!canUpdate} /></Grid>
-            <Grid item xs={12} sm={6}><TextField fullWidth label="Person in charge" required={Boolean(type)} value={personInCharge} onChange={(e) => setPersonInCharge(e.target.value)} disabled={!canUpdate} /></Grid>
+            <Grid size={{ xs: 12, sm: 6 }}><TextField fullWidth label="Vehicle no" required={Boolean(type)} value={vehicleNo} onChange={(e) => setVehicleNo(e.target.value)} disabled={!canUpdate} /></Grid>
+            <Grid size={{ xs: 12, sm: 6 }}><TextField fullWidth label="Person in charge" required={Boolean(type)} value={personInCharge} onChange={(e) => setPersonInCharge(e.target.value)} disabled={!canUpdate} /></Grid>
           </Grid>
 
-          <Typography variant="caption" color="text.secondary" fontWeight={700}>ITEMS</Typography>
+          <Typography variant="caption" color="text.secondary" fontWeight={700}>MATERIAL FROM THE WAREHOUSE</Typography>
           <Table size="small" sx={{ mb: 1 }}>
             <TableHead>
               <TableRow>
+                <TableCell sx={{ fontWeight: 700 }}>Batch</TableCell>
                 <TableCell sx={{ fontWeight: 700 }}>Item</TableCell>
-                <TableCell sx={{ fontWeight: 700, width: 170 }}>UOM</TableCell>
-                <TableCell sx={{ fontWeight: 700, width: 130 }} align="right">Amount</TableCell>
+                <TableCell sx={{ fontWeight: 700, width: 160 }}>Amount</TableCell>
                 {showValue && <TableCell sx={{ fontWeight: 700, width: 170 }} align="right">{isFoc ? 'Value of Material (VoM) / unit' : 'Price / unit'} ({ob?.currency || 'AED'})</TableCell>}
                 {showValue && <TableCell sx={{ fontWeight: 700, width: 120 }} align="right">Total ({ob?.currency || 'AED'})</TableCell>}
                 {editable && <TableCell sx={{ width: 48 }} />}
@@ -279,13 +284,21 @@ const OutboundView = () => {
             </TableHead>
             <TableBody>
               {lines.map((l, i) => (
-                <TableRow key={i}>
-                  <TableCell><TextField fullWidth size="small" value={l.itemName} onChange={(e) => setLine(i, 'itemName', e.target.value)} disabled={!editable} /></TableCell>
-                  <TableCell><UomSelectField value={l.unitOfMeasure} onChange={(v) => setLine(i, 'unitOfMeasure', v)} unitsOfMeasure={uoms} onUnitsChange={setUoms} disabled={!editable} /></TableCell>
-                  <TableCell><TextField fullWidth size="small" type="number" inputProps={{ min: 0, step: '0.01' }} value={l.quantity} onChange={(e) => setLine(i, 'quantity', e.target.value)} disabled={!editable} /></TableCell>
-                  {showValue && <TableCell><TextField fullWidth size="small" type="number" inputProps={{ min: 0, step: '0.01' }} value={l.unitValue} onChange={(e) => setLine(i, 'unitValue', e.target.value)} disabled={!editable} /></TableCell>}
+                <TableRow key={l.batchId || i}>
+                  <TableCell>
+                    {l.batchId ? (
+                      <Link component="button" variant="body2" fontWeight={700} underline="hover" sx={{ fontFamily: 'monospace' }} onClick={() => navigate(`/erp/warehouse/batch/${l.batchId}`)}>{l.batchCode || `#${l.batchId}`}</Link>
+                    ) : '—'}
+                  </TableCell>
+                  <TableCell>{l.itemName}</TableCell>
+                  <TableCell>
+                    {editable ? (
+                      <TextField size="small" type="number" inputProps={{ min: 0, step: 'any' }} value={l.quantity} onChange={(e) => setLine(i, 'quantity', e.target.value)} InputProps={{ endAdornment: <Typography variant="caption" color="text.secondary">{l.unitOfMeasure}</Typography> }} />
+                    ) : `${l.quantity} ${l.unitOfMeasure}`}
+                  </TableCell>
+                  {showValue && <TableCell align="right"><TextField size="small" type="number" inputProps={{ min: 0, step: 'any' }} value={l.unitValue} onChange={(e) => setLine(i, 'unitValue', e.target.value)} disabled={!editable} /></TableCell>}
                   {showValue && <TableCell align="right">{fmt((parseFloat(l.quantity) || 0) * (parseFloat(l.unitValue) || 0))}</TableCell>}
-                  {editable && <TableCell><IconButton size="small" onClick={() => setLines((p) => p.filter((_, idx) => idx !== i))}><IconTrash size={16} /></IconButton></TableCell>}
+                  {editable && <TableCell><IconButton size="small" aria-label="Remove line" onClick={() => setLines((p) => p.filter((_, idx) => idx !== i))}><IconTrash size={16} /></IconButton></TableCell>}
                 </TableRow>
               ))}
               {showValue && lines.length > 0 && (
@@ -297,7 +310,16 @@ const OutboundView = () => {
               )}
             </TableBody>
           </Table>
-          {editable && <Button size="small" startIcon={<IconPlus size={16} />} onClick={() => setLines((p) => [...p, emptyLine()])}>Add item</Button>}
+          {editable && !picking && <Button size="small" startIcon={<IconPlus size={16} />} onClick={() => setPicking(true)}>Add material</Button>}
+          {editable && picking && (
+            <Box sx={{ mt: 1 }}>
+              <BatchPicker selected={picked} onChange={setPicked} excludeOutboundId={ob.id} />
+              <Stack direction="row" spacing={1} mt={1}>
+                <Button size="small" variant="contained" disabled={!Object.keys(picked).length} onClick={addPicked}>Add selected</Button>
+                <Button size="small" onClick={() => { setPicking(false); setPicked({}); }}>Cancel</Button>
+              </Stack>
+            </Box>
+          )}
           {isFoc && isSale && <Alert severity="info" sx={{ mt: 1.5, borderRadius: 2 }}>This stock came in free of cost, with no value. Enter its Value of Material (VoM) per unit before selling it.</Alert>}
 
           <TextField fullWidth multiline rows={2} sx={{ mt: 2 }} label="Description" value={description} onChange={(e) => setDescription(e.target.value)} disabled={!canUpdate} />

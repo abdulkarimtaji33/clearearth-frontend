@@ -6,7 +6,6 @@ import {
 import { alpha, useTheme } from '@mui/material/styles';
 import {
   IconArrowLeft, IconDownload, IconDeviceFloppy, IconPlus, IconTrash, IconTruckDelivery, IconHistory,
-  IconPackage, IconBriefcase, IconBuilding, IconHammer,
 } from '@tabler/icons-react';
 import { useNavigate, useParams } from 'react-router';
 import PageContainer from '../../../components/container/PageContainer';
@@ -14,7 +13,6 @@ import PickupDatePanel from '../../../components/erp/PickupDatePanel';
 import apiService from '../../../services/api';
 import { useAuth } from '../../../context/AuthContext';
 import { OUTBOUND_STATUS, OUTBOUND_TYPE } from './OutboundList';
-import { getClientLabel } from '../grn/grnDisplayHelpers';
 import BatchPicker from './BatchPicker';
 
 const fmt = (n) => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -22,16 +20,6 @@ const EVENT_LABEL = {
   created: 'Created', updated: 'Details saved', gatepass_issued: 'Gatepass issued', delivery_requested: 'Delivery date requested',
   delivery_confirmed: 'Delivery date confirmed', delivery_reschedule_requested: 'Reschedule requested',
 };
-const Ref = ({ icon: Icon, label, children }) => (
-  <Stack direction="row" spacing={1.25} alignItems="flex-start">
-    <Icon size={18} style={{ marginTop: 2, opacity: 0.6 }} />
-    <Box>
-      <Typography variant="caption" color="text.secondary" fontWeight={700} sx={{ textTransform: 'uppercase', letterSpacing: 0.4 }}>{label}</Typography>
-      <Box>{children}</Box>
-    </Box>
-  </Stack>
-);
-
 const OutboundView = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -70,7 +58,7 @@ const OutboundView = () => {
     setPersonInCharge(o.person_in_charge || '');
     setDescription(o.description || '');
     setLines((o.items || []).map((i) => ({
-      batchId: i.warehouse_batch_id, batchCode: i.batch?.batch_code || null, itemName: i.item_name || '', unitOfMeasure: i.unit_of_measure || '',
+      batchId: i.warehouse_batch_id, batchCode: i.batch?.batch_code || null, grn: i.batch?.grn || null, deal: i.batch?.deal || null, client: i.batch?.customer_name || null, itemName: i.item_name || '', unitOfMeasure: i.unit_of_measure || '',
       quantity: String(Number(i.quantity ?? 0)), unitValue: i.unit_value != null ? String(i.unit_value) : '',
     })));
     setPicked({});
@@ -125,7 +113,7 @@ const OutboundView = () => {
     setLines((current) => [
       ...current,
       ...Object.values(picked).filter((p) => !current.some((l) => l.batchId === p.batch.id)).map((p) => ({
-        batchId: p.batch.id, batchCode: p.batch.batch_code, itemName: p.batch.item_name, unitOfMeasure: p.batch.unit_of_measure || '', quantity: String(p.quantity), unitValue: '',
+        batchId: p.batch.id, batchCode: p.batch.batch_code, client: p.batch.customer_name, grn: p.batch.grn || null, deal: p.batch.deal || null, itemName: p.batch.item_name, unitOfMeasure: p.batch.unit_of_measure || '', quantity: String(p.quantity), unitValue: '',
       })),
     ]);
     setPicked({});
@@ -177,36 +165,6 @@ const OutboundView = () => {
 
       {error && <Alert severity="error" sx={{ mb: 2, borderRadius: 2 }} onClose={() => setError('')}>{error}</Alert>}
       {notice && <Alert severity="success" sx={{ mb: 2, borderRadius: 2 }} onClose={() => setNotice('')}>{notice}</Alert>}
-
-      <Paper variant="outlined" sx={{ p: 2.5, mb: 2.5, borderRadius: 3 }}>
-        <Grid container spacing={2.5}>
-          <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-            <Ref icon={IconPackage} label="GRN">
-              <Link component="button" variant="body2" fontWeight={700} underline="hover" onClick={() => navigate(`/erp/grn/view/${ob.grn_id}`)}>{ob.grn?.grn_number || `#${ob.grn_id}`}</Link>
-              <Typography variant="caption" color="text.secondary" display="block">
-                {ob.grn?.disposed_without_facility ? 'Disposed without coming to the facility' : (ob.grn?.storageFacility?.name ? `Stored at ${ob.grn.storageFacility.name}` : 'Facility not set')}
-              </Typography>
-            </Ref>
-          </Grid>
-          <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-            <Ref icon={IconBriefcase} label="Deal">
-              {ob.deal ? (
-                <Link component="button" variant="body2" fontWeight={700} underline="hover" onClick={() => navigate(`/erp/deals/view/${ob.deal.id}`)}>{ob.deal.deal_number} {ob.deal.title}</Link>
-              ) : <Typography variant="body2">—</Typography>}
-            </Ref>
-          </Grid>
-          <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-            <Ref icon={IconBuilding} label="Client / Lead"><Typography variant="body2" fontWeight={700}>{getClientLabel(ob.deal)}</Typography></Ref>
-          </Grid>
-          <Grid size={{ xs: 12, sm: 6, md: 3 }}>
-            <Ref icon={IconHammer} label="Work order">
-              {ob.work_order_id ? (
-                <Link component="button" variant="body2" underline="hover" onClick={() => navigate(`/erp/work-orders/view/${ob.work_order_id}`)}>{ob.workOrder?.title || `#${ob.work_order_id}`}</Link>
-              ) : <Typography variant="body2">—</Typography>}
-            </Ref>
-          </Grid>
-        </Grid>
-      </Paper>
 
       {/* Delivery date: sales request it, operations confirm or ask for another date */}
       {ob.requested_delivery_date ? (
@@ -271,10 +229,13 @@ const OutboundView = () => {
           </Grid>
 
           <Typography variant="caption" color="text.secondary" fontWeight={700}>MATERIAL FROM THE WAREHOUSE</Typography>
+          <Box sx={{ overflowX: 'auto' }}>
           <Table size="small" sx={{ mb: 1 }}>
             <TableHead>
               <TableRow>
                 <TableCell sx={{ fontWeight: 700 }}>Batch</TableCell>
+                <TableCell sx={{ fontWeight: 700 }}>GRN</TableCell>
+                <TableCell sx={{ fontWeight: 700 }}>Deal / Client</TableCell>
                 <TableCell sx={{ fontWeight: 700 }}>Item</TableCell>
                 <TableCell sx={{ fontWeight: 700, width: 160 }}>Quantity</TableCell>
                 {showValue && <TableCell sx={{ fontWeight: 700, width: 170 }} align="right">{isFoc ? 'Value of Material (VoM) / unit' : 'Price / unit'} ({ob?.currency || 'AED'})</TableCell>}
@@ -290,6 +251,21 @@ const OutboundView = () => {
                       <Link component="button" variant="body2" fontWeight={700} underline="hover" sx={{ fontFamily: 'monospace' }} onClick={() => navigate(`/erp/warehouse/batch/${l.batchId}`)}>{l.batchCode || `#${l.batchId}`}</Link>
                     ) : '—'}
                   </TableCell>
+                  <TableCell>
+                    {l.grn ? (
+                      <>
+                        <Link component="button" variant="body2" fontWeight={700} underline="hover" onClick={() => navigate(`/erp/grn/view/${l.grn.id}`)}>{l.grn.grn_number}</Link>
+                        <Typography variant="caption" color="text.secondary" display="block">
+                          {l.grn.disposed_without_facility ? 'Not brought to a facility' : (l.grn.storageFacility?.name || 'Facility not set')}
+                          {l.grn.work_order_id && <> · <Link component="button" variant="caption" underline="hover" onClick={() => navigate(`/erp/work-orders/view/${l.grn.work_order_id}`)}>WO #{l.grn.work_order_id}</Link></>}
+                        </Typography>
+                      </>
+                    ) : '—'}
+                  </TableCell>
+                  <TableCell>
+                    {l.deal && <Link component="button" variant="body2" fontWeight={700} underline="hover" onClick={() => navigate(`/erp/deals/view/${l.deal.id}`)}>{l.deal.deal_number}</Link>}
+                    <Typography variant="caption" color="text.secondary" display="block" sx={{ maxWidth: 200 }}>{l.client || (l.deal ? '' : '—')}</Typography>
+                  </TableCell>
                   <TableCell>{l.itemName}</TableCell>
                   <TableCell>
                     {editable ? (
@@ -303,13 +279,14 @@ const OutboundView = () => {
               ))}
               {showValue && lines.length > 0 && (
                 <TableRow>
-                  <TableCell colSpan={4} align="right" sx={{ fontWeight: 800 }}>Total value ({ob?.currency || 'AED'})</TableCell>
+                  <TableCell colSpan={6} align="right" sx={{ fontWeight: 800 }}>Total value ({ob?.currency || 'AED'})</TableCell>
                   <TableCell align="right" sx={{ fontWeight: 800 }}>{fmt(total)}</TableCell>
                   {editable && <TableCell />}
                 </TableRow>
               )}
             </TableBody>
           </Table>
+          </Box>
           {editable && !picking && <Button size="small" startIcon={<IconPlus size={16} />} onClick={() => setPicking(true)}>Add material</Button>}
           {editable && picking && (
             <Box sx={{ mt: 1 }}>

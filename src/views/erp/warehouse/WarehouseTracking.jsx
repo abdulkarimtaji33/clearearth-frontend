@@ -48,7 +48,54 @@ const Kpi = ({ icon, label, value, color = 'primary', onClick }) => {
 
 const HEAD_SX = { fontWeight: 700, fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: 0.6, py: 1.4, whiteSpace: 'nowrap', color: 'text.secondary', bgcolor: 'background.paper', borderBottom: '2px solid', borderColor: 'divider' };
 
-const qty = (r) => `${Number(r.quantity).toLocaleString()} ${r.unit_of_measure || ''}`.trim();
+const num = (n) => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
+const withUnit = (n, unit) => `${num(n)} ${unit || ''}`.trim();
+
+/**
+ * What has left the warehouse from a batch: its own groups that were sold / disposed / transferred, plus whatever is
+ * not in any group when the batch itself carries that status. In stock = received minus what left.
+ */
+const stockOf = (r) => {
+  const received = Number(r.quantity) || 0;
+  const kids = r.children || [];
+  const loose = Math.max(0, received - kids.reduce((s, c) => s + (Number(c.quantity) || 0), 0));
+  const out = (status) => kids.filter((c) => c.status === status).reduce((s, c) => s + (Number(c.quantity) || 0), 0) + (r.status === status ? loose : 0);
+  const sold = out('sold');
+  const disposed = out('disposed');
+  const transferred = out('transferred');
+  return { received, sold, disposed, transferred, inStock: Math.max(0, received - sold - disposed - transferred) };
+};
+
+/** In stock and Sold cells. `rows` may mix units (a receipt), so figures are totalled per unit. */
+const StockCells = ({ rows, bar, strong = true }) => {
+  const units = new Map();
+  rows.forEach((r) => {
+    const s = stockOf(r);
+    const u = units.get(r.unit_of_measure || '') || { received: 0, sold: 0, disposed: 0, transferred: 0, inStock: 0 };
+    Object.keys(u).forEach((k) => { u[k] += s[k]; });
+    units.set(r.unit_of_measure || '', u);
+  });
+  const entries = [...units.entries()];
+  const gone = entries.filter(([, u]) => u.sold > 0);
+  const otherOut = entries.flatMap(([unit, u]) => [u.disposed > 0 && `${withUnit(u.disposed, unit)} disposed`, u.transferred > 0 && `${withUnit(u.transferred, unit)} transferred`]).filter(Boolean);
+  return (
+    <>
+      <TableCell sx={{ minWidth: 130 }}>
+        {entries.map(([unit, u]) => (
+          <Box key={unit}>
+            <Typography variant="body2" fontWeight={strong ? 800 : 600} noWrap color={u.inStock > 0 ? 'text.primary' : 'text.disabled'}>{withUnit(u.inStock, unit)}</Typography>
+            {u.inStock < u.received && <Typography variant="caption" color="text.secondary" noWrap display="block">of {withUnit(u.received, unit)} received</Typography>}
+          </Box>
+        ))}
+        {bar}
+      </TableCell>
+      <TableCell sx={{ minWidth: 110 }}>
+        {gone.length ? gone.map(([unit, u]) => <Typography key={unit} variant="body2" fontWeight={800} color="success.main" noWrap>{withUnit(u.sold, unit)}</Typography>) : <Typography variant="body2" color="text.disabled">—</Typography>}
+        {otherOut.map((t) => <Typography key={t} variant="caption" color="text.secondary" noWrap display="block">{t}</Typography>)}
+      </TableCell>
+    </>
+  );
+};
 
 const LEVEL = { 0: { pad: 1, bar: 'transparent' }, 1: { pad: 5, bar: 'primary' }, 2: { pad: 9, bar: 'secondary' } };
 
@@ -88,7 +135,7 @@ const ReceiptRows = ({ g, expanded, onToggle, categories, onOpen }) => {
           {g.grn && <Typography variant="caption" color="text.secondary">{g.grn.grn_number}</Typography>}
         </TableCell>
         <TableCell><Typography variant="body2" noWrap sx={{ maxWidth: 170 }}>{g.customer_name || '—'}</Typography></TableCell>
-        <TableCell><Typography variant="body2" color="text.secondary" noWrap>{lines.length} line{lines.length === 1 ? '' : 's'}</Typography></TableCell>
+        <StockCells rows={lines} />
         <TableCell><Typography variant="body2" color="text.disabled">—</Typography></TableCell>
         <TableCell sx={{ maxWidth: 260 }}>
           <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
@@ -123,14 +170,14 @@ const ItemRows = ({ r, expanded, onToggle, categories, onOpen }) => {
         </CodeCell>
         <TableCell><Typography variant="body2" fontWeight={700} noWrap sx={{ maxWidth: 200 }}>{r.item_name}</Typography></TableCell>
         <TableCell><Typography variant="body2" noWrap sx={{ maxWidth: 170 }}>{r.customer_name || '—'}</Typography></TableCell>
-        <TableCell sx={{ minWidth: 130 }}>
-          <Typography variant="body2" fontWeight={700} noWrap>{qty(r)}</Typography>
-          {kids.length > 0 && (
-            <Tooltip title={`${assigned.toLocaleString()} of ${total.toLocaleString()} assigned to groups`}>
+        <StockCells
+          rows={[r]}
+          bar={kids.length > 0 && (
+            <Tooltip title={`${num(assigned)} of ${num(total)} assigned to groups`}>
               <LinearProgress variant="determinate" value={pct} sx={{ mt: 0.5, height: 5, borderRadius: 3 }} />
             </Tooltip>
           )}
-        </TableCell>
+        />
         <TableCell><Typography variant="body2" noWrap>{r.location || '—'}</Typography></TableCell>
         <TableCell sx={{ whiteSpace: 'nowrap' }}>
           <Chip size="small" label={r.status_label} color={STATUS_COLOR[r.status] || 'default'} sx={{ fontWeight: 700, borderRadius: 1.5 }} />
@@ -148,7 +195,7 @@ const ItemRows = ({ r, expanded, onToggle, categories, onOpen }) => {
           </CodeCell>
           <TableCell><Chip size="small" variant="outlined" label={categories[c.handling_category] || 'Group'} sx={{ fontWeight: 600 }} /></TableCell>
           <TableCell />
-          <TableCell><Typography variant="body2" fontWeight={600} noWrap>{qty(c)}</Typography></TableCell>
+          <StockCells rows={[c]} strong={false} />
           <TableCell><Typography variant="body2" noWrap>{c.location || '—'}</Typography></TableCell>
           <TableCell sx={{ whiteSpace: 'nowrap' }}>
             <Chip size="small" label={c.status_label} color={STATUS_COLOR[c.status] || 'default'} sx={{ fontWeight: 700, borderRadius: 1.5 }} />
@@ -315,16 +362,16 @@ const WarehouseTracking = () => {
           <Table size="small" stickyHeader>
             <TableHead>
               <TableRow>
-                {['Batch', 'Item', 'Customer', 'Quantity', 'Location', 'Status', 'Tags', 'Received'].map((h) => (
+                {['Batch', 'Item', 'Customer', 'In stock', 'Sold', 'Location', 'Status', 'Tags', 'Received'].map((h) => (
                   <TableCell key={h} sx={HEAD_SX}>{h}</TableCell>
                 ))}
               </TableRow>
             </TableHead>
             <TableBody>
               {loading ? (
-                <TableRow><TableCell colSpan={8} align="center" sx={{ py: 8 }}><CircularProgress size={28} /></TableCell></TableRow>
+                <TableRow><TableCell colSpan={9} align="center" sx={{ py: 8 }}><CircularProgress size={28} /></TableCell></TableRow>
               ) : rows.length === 0 ? (
-                <TableRow><TableCell colSpan={8} align="center" sx={{ py: 8 }}><Typography color="text.secondary" fontWeight={600}>No material found</Typography></TableCell></TableRow>
+                <TableRow><TableCell colSpan={9} align="center" sx={{ py: 8 }}><Typography color="text.secondary" fontWeight={600}>No material found</Typography></TableCell></TableRow>
               ) : rows.map((g) => (
                 <ReceiptRows key={g.key} g={g} expanded={expanded} onToggle={toggleRow} categories={meta.categories || {}} onOpen={(id) => navigate(`/erp/warehouse/batch/${id}`)} />
               ))}

@@ -9,6 +9,7 @@ import {
 } from '@tabler/icons-react';
 import KpiCard from './shared/KpiCard';
 import ActionableList from './shared/ActionableList';
+import InventoryPanel from './InventoryPanel';
 
 const KPI_ICONS = {
   'Work orders in progress': IconBuildingFactory2,
@@ -126,6 +127,8 @@ const OperationsDashboard = ({ data }) => {
           </Grid>
         ))}
       </Grid>
+
+      <InventoryPanel />
 
       <Box mb={3.5}>
         <ActionableList title="Needs Action" items={data.actionables} />

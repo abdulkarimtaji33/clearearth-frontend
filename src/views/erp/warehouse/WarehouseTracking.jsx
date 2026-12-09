@@ -48,14 +48,14 @@ const Kpi = ({ icon, label, value, color = 'primary', onClick }) => {
 
 const HEAD_SX = { fontWeight: 700, fontSize: '0.68rem', textTransform: 'uppercase', letterSpacing: 0.6, py: 1.4, whiteSpace: 'nowrap', color: 'text.secondary', bgcolor: 'background.paper', borderBottom: '2px solid', borderColor: 'divider' };
 
-const num = (n) => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
-const withUnit = (n, unit) => `${num(n)} ${unit || ''}`.trim();
+export const num = (n) => Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 });
+export const withUnit = (n, unit) => `${num(n)} ${unit || ''}`.trim();
 
 /**
  * What has left the warehouse from a batch: its own groups that were sold / disposed / transferred, plus whatever is
  * not in any group when the batch itself carries that status. In stock = received minus what left.
  */
-const stockOf = (r) => {
+export const stockOf = (r) => {
   const received = Number(r.quantity) || 0;
   const kids = r.children || [];
   const loose = Math.max(0, received - kids.reduce((s, c) => s + (Number(c.quantity) || 0), 0));

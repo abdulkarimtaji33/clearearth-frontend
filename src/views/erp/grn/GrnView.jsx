@@ -15,6 +15,7 @@ import useUnitsOfMeasure from '../../../hooks/useUnitsOfMeasure';
 import { useAuth } from '../../../context/AuthContext';
 import { getUserRole } from '../../../utils/authHelpers';
 import GrnEvidenceThumbs from './GrnEvidenceThumbs';
+import GrnMaterialTracking from '../warehouse/GrnMaterialTracking';
 
 const STATUS_COLOR = { new: 'default', submitted: 'info', approved: 'success' };
 const fmt = (n) => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2 });
@@ -525,6 +526,8 @@ const GrnView = () => {
           </TableBody>
         </Table>
       </Paper>
+
+      {grn.status === 'approved' && <GrnMaterialTracking grnId={grn.id} />}
 
       {grn.status === 'approved' && grn.approved_at && (
         <Typography variant="caption" color="text.secondary" display="block" mt={2.5}>

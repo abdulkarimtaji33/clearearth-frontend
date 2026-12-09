@@ -2,7 +2,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import ListDateRangeFilter from '../../../components/erp/ListDateRangeFilter';
 import {
   Box, Typography, Stack, Paper, Table, TableBody, TableCell, TableContainer,
-  TableHead, TableRow, Chip, CircularProgress, Alert, TablePagination, TextField, MenuItem, Link, InputAdornment,
+  TableHead, TableFooter, TableRow, Chip, CircularProgress, Alert, TablePagination, TextField, MenuItem, Link, InputAdornment,
 } from '@mui/material';
 import { alpha, useTheme } from '@mui/material/styles';
 import { IconBoxSeam, IconSearch, IconPackageOff } from '@tabler/icons-react';
@@ -28,6 +28,7 @@ const InventoryList = () => {
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(25);
   const [total, setTotal] = useState(0);
+  const [totals, setTotals] = useState([]);
   const [search, setSearch] = useState('');
   const [grnNumber, setGrnNumber] = useState('');
   const [status, setStatus] = useState('');
@@ -49,6 +50,7 @@ const InventoryList = () => {
       });
       setRows(Array.isArray(res.data) ? res.data : []);
       setTotal(res.pagination?.totalItems ?? 0);
+      setTotals(res.summary?.totals || []);
     } catch (e) {
       setError(e.message);
     } finally {
@@ -80,7 +82,17 @@ const InventoryList = () => {
             </Typography>
           </Box>
         </Stack>
-        <Chip size="small" label={`${total} total`} variant="outlined" sx={{ fontWeight: 700, borderRadius: 1.5 }} />
+        <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
+          {totals.length > 0 && (
+            <Stack direction="row" spacing={1.5} alignItems="center" sx={{ px: 2, py: 0.75, borderRadius: 2.5, bgcolor: alpha(theme.palette.primary.main, 0.08), border: '1px solid', borderColor: alpha(theme.palette.primary.main, 0.25) }}>
+              <Typography variant="caption" fontWeight={800} color="text.secondary" sx={{ textTransform: 'uppercase', letterSpacing: 0.5 }}>Total quantity</Typography>
+              {totals.map((t) => (
+                <Typography key={t.unit} variant="subtitle1" fontWeight={900} color="primary.main">{t.quantity.toLocaleString('en-US', { maximumFractionDigits: 2 })} {t.unit}</Typography>
+              ))}
+            </Stack>
+          )}
+          <Chip size="small" label={`${total} item${total === 1 ? '' : 's'}`} variant="outlined" sx={{ fontWeight: 700, borderRadius: 1.5 }} />
+        </Stack>
       </Stack>
 
       {error && <Alert severity="error" sx={{ mb: 2, borderRadius: 2 }}>{error}</Alert>}
@@ -245,6 +257,17 @@ const InventoryList = () => {
                 })
               )}
             </TableBody>
+            {totals.length > 0 && !loading && (
+              <TableFooter>
+                <TableRow sx={{ bgcolor: alpha(theme.palette.primary.main, 0.05) }}>
+                  <TableCell colSpan={4} align="right" sx={{ fontWeight: 800, textTransform: 'uppercase', fontSize: '0.7rem', letterSpacing: 0.5, color: 'text.secondary' }}>Total quantity (all matching items)</TableCell>
+                  <TableCell sx={{ fontWeight: 900 }}>
+                    {totals.map((t) => <Typography key={t.unit} variant="body2" fontWeight={900} noWrap>{t.quantity.toLocaleString('en-US', { maximumFractionDigits: 2 })} {t.unit}</Typography>)}
+                  </TableCell>
+                  <TableCell colSpan={4} />
+                </TableRow>
+              </TableFooter>
+            )}
           </Table>
         </TableContainer>
         <TablePagination

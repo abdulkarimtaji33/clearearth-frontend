@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import {
   Box, Typography, Stack, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Chip,
-  Button, CircularProgress, Alert, TablePagination, TextField, MenuItem, Link, InputAdornment,
+  Button, CircularProgress, Alert, TablePagination, TextField, MenuItem, Link, InputAdornment, Tooltip,
 } from '@mui/material';
 import { alpha, useTheme } from '@mui/material/styles';
 import { IconPlus, IconTruckDelivery, IconFileCheck, IconFilter, IconSearch } from '@tabler/icons-react';
@@ -133,6 +133,11 @@ const OutboundList = () => {
               ) : rows.map((r) => {
                 const deal = r.deal;
                 const sales = getSalesPerson(deal);
+                // One outbound can carry material from several GRNs, deals and clients: list each once.
+                const uniq = (list, key) => { const seen = new Set(); return list.filter((x) => x && !seen.has(x[key]) && seen.add(x[key])); };
+                const grns = uniq([...(r.items || []).map((i) => i.batch?.grn), r.grn], 'id');
+                const deals = uniq([...(r.items || []).map((i) => i.batch?.deal), deal], 'id');
+                const clients = [...new Set([...(r.items || []).map((i) => i.batch?.customer_name), deal ? getClientLabel(deal) : null].filter((c) => c && c !== '—'))];
                 const st = OUTBOUND_STATUS[r.status] || { label: r.status, color: 'default' };
                 const delivery = r.confirmed_delivery_date || r.requested_delivery_date;
                 return (
@@ -145,17 +150,36 @@ const OutboundList = () => {
                       <Chip size="small" label={r.outbound_number} sx={{ fontFamily: 'monospace', fontWeight: 700, bgcolor: alpha(theme.palette.primary.main, 0.08), color: 'primary.main', borderRadius: 1.5 }} />
                     </TableCell>
                     <TableCell onClick={(e) => e.stopPropagation()}>
-                      <Link component="button" variant="body2" underline="hover" onClick={() => r.grn_id && navigate(`/erp/grn/view/${r.grn_id}`)}>{r.grn?.grn_number || '—'}</Link>
-                    </TableCell>
-                    <TableCell onClick={(e) => e.stopPropagation()}>
-                      {deal ? (
-                        <Link component="button" variant="body2" fontWeight={700} underline="hover" onClick={() => navigate(`/erp/deals/view/${deal.id}`)} sx={{ textAlign: 'left' }}>
-                          {deal.deal_number}
-                          <Typography component="span" variant="caption" color="text.secondary" display="block" noWrap sx={{ maxWidth: 160 }}>{deal.title}</Typography>
-                        </Link>
+                      {grns.length ? (
+                        <Stack spacing={0.25} alignItems="flex-start">
+                          {grns.slice(0, 3).map((g) => <Link key={g.id} component="button" variant="body2" underline="hover" onClick={() => navigate(`/erp/grn/view/${g.id}`)}>{g.grn_number}</Link>)}
+                          {grns.length > 3 && <Typography variant="caption" color="text.secondary">+{grns.length - 3} more</Typography>}
+                        </Stack>
                       ) : <Typography variant="body2" color="text.disabled">—</Typography>}
                     </TableCell>
-                    <TableCell><Typography variant="body2" fontWeight={600} noWrap sx={{ maxWidth: 160 }}>{getClientLabel(deal)}</Typography></TableCell>
+                    <TableCell onClick={(e) => e.stopPropagation()}>
+                      {deals.length ? (
+                        <Stack spacing={0.25} alignItems="flex-start">
+                          {deals.slice(0, 3).map((d) => (
+                            <Link key={d.id} component="button" variant="body2" fontWeight={700} underline="hover" onClick={() => navigate(`/erp/deals/view/${d.id}`)} sx={{ textAlign: 'left' }}>
+                              {d.deal_number}
+                              {deals.length === 1 && <Typography component="span" variant="caption" color="text.secondary" display="block" noWrap sx={{ maxWidth: 160 }}>{d.title}</Typography>}
+                            </Link>
+                          ))}
+                          {deals.length > 3 && <Typography variant="caption" color="text.secondary">+{deals.length - 3} more</Typography>}
+                        </Stack>
+                      ) : <Typography variant="body2" color="text.disabled">—</Typography>}
+                    </TableCell>
+                    <TableCell>
+                      {clients.length ? (
+                        <Tooltip title={clients.join(', ')}>
+                          <Box>
+                            <Typography variant="body2" fontWeight={600} noWrap sx={{ maxWidth: 160 }}>{clients[0]}</Typography>
+                            {clients.length > 1 && <Typography variant="caption" color="text.secondary">+{clients.length - 1} more</Typography>}
+                          </Box>
+                        </Tooltip>
+                      ) : <Typography variant="body2" color="text.disabled">—</Typography>}
+                    </TableCell>
                     <TableCell>
                       {sales ? <Typography variant="body2" fontWeight={600} noWrap sx={{ maxWidth: 140 }}>{sales.name}</Typography> : <Typography variant="body2" color="text.disabled">—</Typography>}
                     </TableCell>

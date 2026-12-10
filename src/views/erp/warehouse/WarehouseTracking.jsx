@@ -12,6 +12,7 @@ import PageContainer from '../../../components/container/PageContainer';
 import ListDateRangeFilter from '../../../components/erp/ListDateRangeFilter';
 import apiService from '../../../services/api';
 import FilterSelect from '../../../components/erp/FilterSelect';
+import FilterPanel, { FilterGroup } from '../../../components/erp/FilterPanel';
 
 export const TAG_GROUP_LABELS = { material_type: 'Material type', condition: 'Condition', action: 'Action / handling', special: 'Special handling' };
 export const STATUS_COLOR = {
@@ -289,6 +290,30 @@ const WarehouseTracking = () => {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rows]);
 
+  // Filter options, and the chips that show what is applied.
+  const customerOpts = filterOpts.customers.map((c) => ({ value: c, label: c }));
+  const locationOpts = filterOpts.locations.map((l) => ({ value: l, label: l }));
+  const typeOpts = materialTypes.filter((m) => !Array.isArray(meta.materialTypeIds) || meta.materialTypeIds.includes(m.id)).map((m) => ({ value: m.id, label: m.display_name || m.value }));
+  const statusOpts = Object.entries(meta.statuses || {}).map(([k, v]) => ({ value: k, label: v }));
+  const conditionOpts = tags.filter((t) => t.tag_group === 'condition').map((t) => ({ value: t.id, label: t.name }));
+  const tagOpts = tags.filter((t) => t.tag_group !== 'condition').map((t) => ({ value: t.id, label: t.name + ' \u00b7 ' + TAG_GROUP_LABELS[t.tag_group] }));
+  const holdOpts = [{ value: '1', label: 'Blocked only' }];
+  const optLabel = (opts, v) => opts.find((o) => String(o.value) === String(v))?.label || String(v);
+  const filterChips = [
+    search && { key: 'search', label: 'Search', value: search, onDelete: () => resetV(setSearch)('') },
+    customer && { key: 'customer', label: 'Customer', value: customer, onDelete: () => resetV(setCustomer)('') },
+    location && { key: 'location', label: 'Location', value: location, onDelete: () => resetV(setLocation)('') },
+    materialTypeId && { key: 'type', label: 'Material type', value: optLabel(typeOpts, materialTypeId), onDelete: () => resetV(setMaterialTypeId)('') },
+    status && { key: 'status', label: 'Status', value: optLabel(statusOpts, status), onDelete: () => resetV(setStatus)('') },
+    condition && { key: 'condition', label: 'Condition', value: optLabel(conditionOpts, condition), onDelete: () => resetV(setCondition)('') },
+    tagId && { key: 'tag', label: 'Tag', value: optLabel(tagOpts, tagId), onDelete: () => resetV(setTagId)('') },
+    blocked && { key: 'hold', label: 'Hold', value: 'Blocked only', onDelete: () => resetV(setBlocked)('') },
+    (dateFrom || dateTo) && { key: 'date', label: 'Received', value: `${dateFrom || '\u2026'} \u2192 ${dateTo || '\u2026'}`, onDelete: () => { setDateFrom(''); setDateTo(''); setPage(0); } },
+  ].filter(Boolean);
+  const clearAllFilters = () => {
+    setSearch(''); setCustomer(''); setLocation(''); setMaterialTypeId(''); setStatus(''); setCondition(''); setTagId(''); setBlocked(''); setDateFrom(''); setDateTo(''); setPage(0);
+  };
+
   const doScan = async (e) => {
     e.preventDefault();
     setScanError('');
@@ -348,44 +373,30 @@ const WarehouseTracking = () => {
       {error && <Alert severity="error" sx={{ mb: 2, borderRadius: 2 }}>{error}</Alert>}
 
       <Paper elevation={0} variant="outlined" sx={{ borderRadius: 3, overflow: 'hidden' }}>
-        <Box sx={{ p: 2, borderBottom: '1px solid', borderColor: 'divider', bgcolor: alpha(theme.palette.primary.main, 0.02) }}>
-          <Stack direction="row" flexWrap="wrap" gap={1.5}>
-            <TextField size="small" label="Search batch / GRN / item / make / customer / deal" value={search} onChange={reset(setSearch)} sx={{ width: 360 }}
-              InputProps={{ startAdornment: <InputAdornment position="start"><IconSearch size={16} /></InputAdornment> }} />
-            <FilterSelect
-              label="Customer" allLabel="All customers" width={220} value={customer} onChange={resetV(setCustomer)}
-              options={filterOpts.customers.map((c) => ({ value: c, label: c }))}
-            />
-            <FilterSelect
-              label="Location" allLabel="All locations" width={200} value={location} onChange={resetV(setLocation)}
-              options={filterOpts.locations.map((l) => ({ value: l, label: l }))}
-            />
-            <FilterSelect
-              label="Material type" allLabel="All material types" width={220} value={materialTypeId}
-              onChange={resetV(setMaterialTypeId)}
-              options={materialTypes.filter((m) => !Array.isArray(meta.materialTypeIds) || meta.materialTypeIds.includes(m.id)).map((m) => ({ value: m.id, label: m.display_name || m.value }))}
-            />
-            <FilterSelect
-              label="Status" allLabel="All statuses" width={200} value={status} onChange={resetV(setStatus)}
-              options={Object.entries(meta.statuses || {}).map(([k, v]) => ({ value: k, label: v }))}
-            />
-            <FilterSelect
-              label="Condition" allLabel="Any condition" width={200} value={condition} onChange={resetV(setCondition)}
-              options={tags.filter((t) => t.tag_group === 'condition').map((t) => ({ value: t.id, label: t.name }))}
-            />
-            <FilterSelect
-              label="Tag" allLabel="All tags" width={250} value={tagId} onChange={resetV(setTagId)}
-              options={tags.filter((t) => t.tag_group !== 'condition').map((t) => ({ value: t.id, label: t.name + ' \u00b7 ' + TAG_GROUP_LABELS[t.tag_group] }))}
-            />
-            <FilterSelect
-              label="Hold" allLabel="Any" width={150} value={blocked} onChange={resetV(setBlocked)}
-              options={[{ value: '1', label: 'Blocked only' }]}
-            />
-          </Stack>
-          <Box sx={{ mt: 1.5 }}>
-            <ListDateRangeFilter dateFrom={dateFrom} dateTo={dateTo} onFromChange={(v) => { setDateFrom(v); setPage(0); }} onToChange={(v) => { setDateTo(v); setPage(0); }} onClear={() => { setDateFrom(''); setDateTo(''); setPage(0); }} helperText="Received date" compact />
+        <FilterPanel chips={filterChips} onClearAll={clearAllFilters}>
+          <FilterGroup label="Find">
+            <Box sx={{ gridColumn: '1 / -1' }}>
+              <TextField
+                fullWidth size="small" label="Search batch / GRN / item / make / model / serial / customer / deal" value={search} onChange={reset(setSearch)}
+                InputProps={{ startAdornment: <InputAdornment position="start"><IconSearch size={16} /></InputAdornment> }}
+              />
+            </Box>
+          </FilterGroup>
+          <FilterGroup label="Where and what">
+            <FilterSelect label="Customer" allLabel="All customers" width="100%" value={customer} onChange={resetV(setCustomer)} options={customerOpts} />
+            <FilterSelect label="Location" allLabel="All locations" width="100%" value={location} onChange={resetV(setLocation)} options={locationOpts} />
+            <FilterSelect label="Material type" allLabel="All material types" width="100%" value={materialTypeId} onChange={resetV(setMaterialTypeId)} options={typeOpts} />
+          </FilterGroup>
+          <FilterGroup label="State">
+            <FilterSelect label="Status" allLabel="All statuses" width="100%" value={status} onChange={resetV(setStatus)} options={statusOpts} />
+            <FilterSelect label="Condition" allLabel="Any condition" width="100%" value={condition} onChange={resetV(setCondition)} options={conditionOpts} />
+            <FilterSelect label="Tag" allLabel="All tags" width="100%" value={tagId} onChange={resetV(setTagId)} options={tagOpts} />
+            <FilterSelect label="Hold" allLabel="Any" width="100%" value={blocked} onChange={resetV(setBlocked)} options={holdOpts} />
+          </FilterGroup>
+          <Box>
+            <ListDateRangeFilter compact dateFrom={dateFrom} dateTo={dateTo} onFromChange={(v) => { setDateFrom(v); setPage(0); }} onToChange={(v) => { setDateTo(v); setPage(0); }} onClear={() => { setDateFrom(''); setDateTo(''); setPage(0); }} helperText="Received date" />
           </Box>
-        </Box>
+        </FilterPanel>
         <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ px: 2, py: 1, borderBottom: '1px solid', borderColor: 'divider' }}>
           <Typography variant="body2" color="text.secondary">
             {total} item batch{total === 1 ? '' : 'es'}

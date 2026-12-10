@@ -85,6 +85,7 @@ const StockCell = ({ rows, bar, strong = true }) => {
           {u.sold > 0 && <Typography variant="caption" fontWeight={700} color="success.main" noWrap display="block">{withUnit(u.sold, unit)} sold</Typography>}
           {u.disposed > 0 && <Typography variant="caption" color="text.secondary" noWrap display="block">{withUnit(u.disposed, unit)} disposed</Typography>}
           {u.transferred > 0 && <Typography variant="caption" color="text.secondary" noWrap display="block">{withUnit(u.transferred, unit)} transferred</Typography>}
+          {(u.sold > 0 || u.disposed > 0 || u.transferred > 0) && <Typography variant="caption" color="text.disabled" noWrap display="block">of {withUnit(u.received, unit)} received</Typography>}
         </Box>
       ))}
       {bar}
@@ -232,6 +233,7 @@ const WarehouseTracking = () => {
   const [customer, setCustomer] = useState('');
   const [location, setLocation] = useState('');
   const [tagId, setTagId] = useState('');
+  const [totals, setTotals] = useState([]);
   const [condition, setCondition] = useState('');
   const [filterOpts, setFilterOpts] = useState({ customers: [], locations: [] });
   const [materialTypeId, setMaterialTypeId] = useState('');
@@ -265,6 +267,7 @@ const WarehouseTracking = () => {
       });
       setRows(Array.isArray(res.data) ? res.data : []);
       setTotal(res.pagination?.totalItems ?? 0);
+      setTotals(res.summary?.totals || []);
     } catch (e) {
       setError(e.message);
     } finally {
@@ -380,6 +383,19 @@ const WarehouseTracking = () => {
           <Typography variant="body2" color="text.secondary">
             {total} item batch{total === 1 ? '' : 'es'}
           </Typography>
+          {totals.length > 0 && (
+            <Stack direction="row" spacing={2} alignItems="center" flexWrap="wrap" useFlexGap sx={{ px: 2, py: 0.5, borderRadius: 2.5, bgcolor: alpha(theme.palette.primary.main, 0.08), border: '1px solid', borderColor: alpha(theme.palette.primary.main, 0.25) }}>
+              {totals.map((t) => (
+                <Stack key={t.unit} direction="row" spacing={1.5} alignItems="center">
+                  <Typography variant="caption" fontWeight={800} color="text.secondary" sx={{ textTransform: 'uppercase', letterSpacing: 0.5 }}>Total{totals.length > 1 ? ` (${t.unit || 'units'})` : ''}</Typography>
+                  <Typography variant="subtitle2" fontWeight={900} color="primary.main">{num(t.received)} {t.unit} received</Typography>
+                  <Typography variant="subtitle2" fontWeight={800}>{num(t.inStock)} in stock</Typography>
+                  {t.sold > 0 && <Typography variant="subtitle2" fontWeight={800} color="success.main">{num(t.sold)} sold</Typography>}
+                  {(t.disposed + t.transferred) > 0 && <Typography variant="subtitle2" fontWeight={700} color="text.secondary">{num(t.disposed + t.transferred)} disposed / moved</Typography>}
+                </Stack>
+              ))}
+            </Stack>
+          )}
           {allKeys.length > 0 && (
             <Button size="small" onClick={toggleAll} startIcon={allOpen ? <IconArrowsMinimize size={16} /> : <IconArrowsMaximize size={16} />} sx={{ borderRadius: 2 }}>
               {allOpen ? 'Collapse all' : 'Expand all'}

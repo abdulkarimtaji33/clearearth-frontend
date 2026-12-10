@@ -86,7 +86,7 @@ const GrnMaterialTracking = ({ grnId }) => {
 
   useEffect(() => {
     let alive = true;
-    apiService.get('/warehouse/batches', { grnId, page: 1, pageSize: 5 })
+    apiService.get('/warehouse/batches', { grnId, page: 1, pageSize: 200 })
       .then((res) => { if (alive) setLines((res?.data || []).flatMap((g) => g.lines || [])); })
       .catch(() => { if (alive) setLines([]); });
     return () => { alive = false; };

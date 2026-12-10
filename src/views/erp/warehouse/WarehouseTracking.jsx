@@ -1,11 +1,11 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   Box, Typography, Stack, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Chip,
-  CircularProgress, Alert, TablePagination, TextField, MenuItem, InputAdornment, Button, Grid, IconButton, Collapse, LinearProgress, Tooltip,
+  CircularProgress, Alert, TablePagination, TextField, MenuItem, InputAdornment, Button, Grid, IconButton, Collapse, LinearProgress, Tooltip, Link,
 } from '@mui/material';
 import { alpha, useTheme } from '@mui/material/styles';
 import {
-  IconSearch, IconQrcode, IconBoxSeam, IconClockHour4, IconLock, IconTruckLoading, IconChevronRight, IconChevronDown, IconCornerDownRight, IconArrowsMaximize, IconArrowsMinimize,
+  IconSearch, IconQrcode, IconBoxSeam, IconClockHour4, IconLock, IconTruckLoading, IconChevronRight, IconChevronDown, IconCornerDownRight, IconArrowsMaximize, IconArrowsMinimize, IconPackage,
 } from '@tabler/icons-react';
 import { useNavigate } from 'react-router';
 import PageContainer from '../../../components/container/PageContainer';
@@ -67,8 +67,8 @@ export const stockOf = (r) => {
   return { received, sold, disposed, transferred, inStock: Math.max(0, received - sold - disposed - transferred) };
 };
 
-/** Total (still in stock) and Sold cells. `rows` may mix units (a receipt), so figures are totalled per unit. */
-const StockCells = ({ rows, bar, strong = true }) => {
+/** One Total cell: what is still in stock, with the sold / disposed / transferred quantity beneath. `rows` may mix units, so figures are totalled per unit. */
+const StockCell = ({ rows, bar, strong = true }) => {
   const units = new Map();
   rows.forEach((r) => {
     const s = stockOf(r);
@@ -77,83 +77,73 @@ const StockCells = ({ rows, bar, strong = true }) => {
     units.set(r.unit_of_measure || '', u);
   });
   const entries = [...units.entries()];
-  const gone = entries.filter(([, u]) => u.sold > 0);
-  const otherOut = entries.flatMap(([unit, u]) => [u.disposed > 0 && `${withUnit(u.disposed, unit)} disposed`, u.transferred > 0 && `${withUnit(u.transferred, unit)} transferred`]).filter(Boolean);
   return (
-    <>
-      <TableCell sx={{ minWidth: 130 }}>
-        {entries.map(([unit, u]) => (
-          <Box key={unit}>
-            <Typography variant="body2" fontWeight={strong ? 800 : 600} noWrap color={u.inStock > 0 ? 'text.primary' : 'text.disabled'}>{withUnit(u.inStock, unit)}</Typography>
-          </Box>
-        ))}
-        {bar}
-      </TableCell>
-      <TableCell sx={{ minWidth: 110 }}>
-        {gone.length ? gone.map(([unit, u]) => <Typography key={unit} variant="body2" fontWeight={800} color="success.main" noWrap>{withUnit(u.sold, unit)}</Typography>) : <Typography variant="body2" color="text.disabled">—</Typography>}
-        {otherOut.map((t) => <Typography key={t} variant="caption" color="text.secondary" noWrap display="block">{t}</Typography>)}
-      </TableCell>
-    </>
+    <TableCell sx={{ minWidth: 150 }}>
+      {entries.map(([unit, u]) => (
+        <Box key={unit}>
+          <Typography variant="body2" fontWeight={strong ? 800 : 600} noWrap color={u.inStock > 0 ? 'text.primary' : 'text.disabled'}>{withUnit(u.inStock, unit)}</Typography>
+          {u.sold > 0 && <Typography variant="caption" fontWeight={700} color="success.main" noWrap display="block">{withUnit(u.sold, unit)} sold</Typography>}
+          {u.disposed > 0 && <Typography variant="caption" color="text.secondary" noWrap display="block">{withUnit(u.disposed, unit)} disposed</Typography>}
+          {u.transferred > 0 && <Typography variant="caption" color="text.secondary" noWrap display="block">{withUnit(u.transferred, unit)} transferred</Typography>}
+        </Box>
+      ))}
+      {bar}
+    </TableCell>
   );
 };
 
-const LEVEL = { 0: { pad: 1, bar: 'transparent' }, 1: { pad: 5, bar: 'primary' }, 2: { pad: 9, bar: 'secondary' } };
+const GUIDE = { 1: 'primary', 2: 'secondary' };
 
-/** Chevron + code cell, indented by level, with a coloured guide bar on the left for nested rows. */
-const CodeCell = ({ level, open, hasKids, onToggle, children }) => {
+/** First cell: chevron (when the batch has groups) + customer, with the batch code and a linked GRN number beneath. */
+const CustomerCell = ({ r, level, open, hasKids, onToggle, onGrn }) => {
   const theme = useTheme();
-  const bar = level === 0 ? 'transparent' : alpha(level === 1 ? theme.palette.primary.main : theme.palette.secondary.main, 0.45);
+  const bar = level === 1 ? 'transparent' : alpha(theme.palette[GUIDE[2]].main, 0.45);
   return (
-    <TableCell sx={{ width: 300, pl: LEVEL[level].pad, borderLeft: '4px solid', borderLeftColor: bar }}>
-      <Stack direction="row" alignItems="center" spacing={0.5}>
-        {hasKids ? (
-          <IconButton size="small" onClick={(e) => { e.stopPropagation(); onToggle(); }}>
-            {open ? <IconChevronDown size={18} /> : <IconChevronRight size={18} />}
-          </IconButton>
-        ) : (level === 2 ? <IconCornerDownRight size={16} color={theme.palette.text.disabled} style={{ margin: '0 7px' }} /> : <Box sx={{ width: 30 }} />)}
-        {children}
+    <TableCell sx={{ minWidth: 300, pl: level === 1 ? 1 : 6, borderLeft: '4px solid', borderLeftColor: bar }}>
+      <Stack direction="row" alignItems="flex-start" spacing={0.5}>
+        {level === 1 ? (
+          hasKids ? (
+            <IconButton size="small" onClick={(e) => { e.stopPropagation(); onToggle(); }} sx={{ mt: 0.25 }}>
+              {open ? <IconChevronDown size={18} /> : <IconChevronRight size={18} />}
+            </IconButton>
+          ) : <Box sx={{ width: 30, flexShrink: 0 }} />
+        ) : <IconCornerDownRight size={16} color={theme.palette.text.disabled} style={{ margin: '6px 7px 0', flexShrink: 0 }} />}
+        <Box minWidth={0}>
+          {level === 1 && <Typography variant="body2" fontWeight={700} noWrap sx={{ maxWidth: 240 }}>{r.customer_name || '—'}</Typography>}
+          <Stack direction="row" alignItems="center" spacing={0.75} flexWrap="wrap" useFlexGap sx={{ mt: level === 1 ? 0.4 : 0 }}>
+            <Chip size="small" label={r.batch_code} sx={{ fontFamily: 'monospace', fontWeight: 800, height: 22, borderRadius: 1.5, bgcolor: alpha(theme.palette[level === 1 ? 'primary' : 'secondary'].main, 0.1), color: level === 1 ? 'primary.main' : 'secondary.main' }} />
+            {level === 1 && r.grn && (
+              <Link
+                component="button" type="button" underline="hover"
+                onClick={(e) => { e.stopPropagation(); onGrn(r.grn.id); }}
+                sx={{ fontSize: '0.78rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 0.4 }}
+              >
+                <IconPackage size={13} />{r.grn.grn_number}
+              </Link>
+            )}
+            {level === 1 && hasKids && <Chip size="small" variant="outlined" label={`${(r.children || []).length} group${(r.children || []).length > 1 ? 's' : ''}`} sx={{ height: 20, fontSize: '0.68rem', fontWeight: 700 }} />}
+          </Stack>
+        </Box>
       </Stack>
     </TableCell>
   );
 };
 
-/** Receipt (one per GRN): its item batches open underneath, and each item batch opens into its split groups. */
-const ReceiptRows = ({ g, expanded, onToggle, categories, onOpen }) => {
-  const theme = useTheme();
-  const gKey = `g:${g.key}`;
-  const open = expanded.has(gKey);
-  const lines = g.lines || [];
-  return (
-    <>
-      <TableRow hover sx={{ cursor: 'pointer', bgcolor: alpha(theme.palette.primary.main, 0.035) }} onClick={() => onToggle(gKey)}>
-        <CodeCell level={0} open={open} hasKids={lines.length > 0} onToggle={() => onToggle(gKey)}>
-          <Chip size="small" label={g.batch_code} sx={{ fontFamily: 'monospace', fontWeight: 800, bgcolor: alpha(theme.palette.primary.main, 0.14), color: 'primary.main', borderRadius: 1.5 }} />
-          <Chip size="small" variant="outlined" label={`${lines.length} item${lines.length === 1 ? '' : 's'}`} sx={{ height: 20, fontSize: '0.68rem', fontWeight: 700 }} />
-        </CodeCell>
-        <TableCell>
-          <Typography variant="body2" fontWeight={700} noWrap>Receipt {g.receipt_code || ''}</Typography>
-          {g.grn && <Typography variant="caption" color="text.secondary">{g.grn.grn_number}</Typography>}
-        </TableCell>
-        <TableCell><Typography variant="body2" noWrap sx={{ maxWidth: 170 }}>{g.customer_name || '—'}</Typography></TableCell>
-        <StockCells rows={lines} />
-        <TableCell><Typography variant="body2" color="text.disabled">—</Typography></TableCell>
-        <TableCell sx={{ maxWidth: 260 }}>
-          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-            {(g.status_counts || []).map((sc) => <Chip key={sc.label} size="small" variant="outlined" label={`${sc.count} ${sc.label.toLowerCase()}`} sx={{ fontWeight: 600, height: 22 }} />)}
-            {g.blocked && <Chip size="small" icon={<IconLock size={12} />} label="On hold" color="error" variant="outlined" sx={{ fontWeight: 700 }} />}
-          </Box>
-        </TableCell>
-        <TableCell />
-        <TableCell><Typography variant="body2" color="text.secondary" noWrap>{g.received_at ? String(g.received_at).slice(0, 10) : '—'}</Typography></TableCell>
-      </TableRow>
-      {open && lines.map((r) => (
-        <ItemRows key={r.id} r={r} expanded={expanded} onToggle={onToggle} categories={categories} onOpen={onOpen} />
-      ))}
-    </>
-  );
-};
+const StatusCell = ({ r }) => (
+  <TableCell sx={{ whiteSpace: 'nowrap' }}>
+    <Chip size="small" label={r.status_label} color={STATUS_COLOR[r.status] || 'default'} sx={{ fontWeight: 700, borderRadius: 1.5 }} />
+    {r.blocked && <Chip size="small" icon={<IconLock size={12} />} label="On hold" color="error" variant="outlined" sx={{ ml: 0.5, fontWeight: 700 }} />}
+  </TableCell>
+);
 
-const ItemRows = ({ r, expanded, onToggle, categories, onOpen }) => {
+const TagsCell = ({ r }) => (
+  <TableCell sx={{ maxWidth: 300 }}>
+    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>{(r.tags || []).map((t) => <TagChip key={t.id} tag={t} />)}</Box>
+  </TableCell>
+);
+
+/** One item batch; its split groups open underneath. */
+const BatchRows = ({ r, expanded, onToggle, categories, onOpen, onGrn }) => {
   const theme = useTheme();
   const kids = r.children || [];
   const bKey = `b:${r.id}`;
@@ -164,13 +154,10 @@ const ItemRows = ({ r, expanded, onToggle, categories, onOpen }) => {
   return (
     <>
       <TableRow hover sx={{ cursor: 'pointer' }} onClick={() => onOpen(r.id)}>
-        <CodeCell level={1} open={open} hasKids={kids.length > 0} onToggle={() => onToggle(bKey)}>
-          <Chip size="small" label={r.batch_code} sx={{ fontFamily: 'monospace', fontWeight: 800, bgcolor: alpha(theme.palette.primary.main, 0.1), color: 'primary.main', borderRadius: 1.5 }} />
-          {kids.length > 0 && <Chip size="small" variant="outlined" label={`${kids.length} group${kids.length > 1 ? 's' : ''}`} sx={{ height: 20, fontSize: '0.68rem', fontWeight: 700 }} />}
-        </CodeCell>
+        <CustomerCell r={r} level={1} open={open} hasKids={kids.length > 0} onToggle={() => onToggle(bKey)} onGrn={onGrn} />
         <TableCell><Typography variant="body2" fontWeight={700} noWrap sx={{ maxWidth: 200 }}>{r.item_name}</Typography></TableCell>
-        <TableCell><Typography variant="body2" noWrap sx={{ maxWidth: 170 }}>{r.customer_name || '—'}</Typography></TableCell>
-        <StockCells
+        <TableCell><Typography variant="body2" noWrap color={r.material_type ? 'text.primary' : 'text.disabled'}>{r.material_type || '—'}</Typography></TableCell>
+        <StockCell
           rows={[r]}
           bar={kids.length > 0 && (
             <Tooltip title={`${num(assigned)} of ${num(total)} assigned to groups`}>
@@ -179,31 +166,19 @@ const ItemRows = ({ r, expanded, onToggle, categories, onOpen }) => {
           )}
         />
         <TableCell><Typography variant="body2" noWrap>{r.location || '—'}</Typography></TableCell>
-        <TableCell sx={{ whiteSpace: 'nowrap' }}>
-          <Chip size="small" label={r.status_label} color={STATUS_COLOR[r.status] || 'default'} sx={{ fontWeight: 700, borderRadius: 1.5 }} />
-          {r.blocked && <Chip size="small" icon={<IconLock size={12} />} label="On hold" color="error" variant="outlined" sx={{ ml: 0.5, fontWeight: 700 }} />}
-        </TableCell>
-        <TableCell sx={{ maxWidth: 300 }}>
-          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>{(r.tags || []).map((t) => <TagChip key={t.id} tag={t} />)}</Box>
-        </TableCell>
+        <StatusCell r={r} />
+        <TagsCell r={r} />
         <TableCell><Typography variant="body2" color="text.secondary" noWrap>{r.received_at ? String(r.received_at).slice(0, 10) : '—'}</Typography></TableCell>
       </TableRow>
       {open && kids.map((c) => (
         <TableRow key={c.id} hover sx={{ cursor: 'pointer', bgcolor: alpha(theme.palette.secondary.main, 0.03) }} onClick={() => onOpen(c.id)}>
-          <CodeCell level={2}>
-            <Chip size="small" label={c.batch_code} sx={{ fontFamily: 'monospace', fontWeight: 700, borderRadius: 1.5 }} />
-          </CodeCell>
+          <CustomerCell r={c} level={2} />
           <TableCell><Chip size="small" variant="outlined" label={categories[c.handling_category] || 'Group'} sx={{ fontWeight: 600 }} /></TableCell>
-          <TableCell />
-          <StockCells rows={[c]} strong={false} />
+          <TableCell><Typography variant="body2" noWrap color={c.material_type ? 'text.primary' : 'text.disabled'}>{c.material_type || '—'}</Typography></TableCell>
+          <StockCell rows={[c]} strong={false} />
           <TableCell><Typography variant="body2" noWrap>{c.location || '—'}</Typography></TableCell>
-          <TableCell sx={{ whiteSpace: 'nowrap' }}>
-            <Chip size="small" label={c.status_label} color={STATUS_COLOR[c.status] || 'default'} sx={{ fontWeight: 700, borderRadius: 1.5 }} />
-            {c.blocked && <Chip size="small" icon={<IconLock size={12} />} label="On hold" color="error" variant="outlined" sx={{ ml: 0.5, fontWeight: 700 }} />}
-          </TableCell>
-          <TableCell sx={{ maxWidth: 300 }}>
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>{(c.tags || []).map((t) => <TagChip key={t.id} tag={t} />)}</Box>
-          </TableCell>
+          <StatusCell r={c} />
+          <TagsCell r={c} />
           <TableCell />
         </TableRow>
       ))}
@@ -225,6 +200,8 @@ const WarehouseTracking = () => {
   const [customer, setCustomer] = useState('');
   const [location, setLocation] = useState('');
   const [tagId, setTagId] = useState('');
+  const [condition, setCondition] = useState('');
+  const [filterOpts, setFilterOpts] = useState({ customers: [], locations: [] });
   const [materialTypeId, setMaterialTypeId] = useState('');
   const [materialTypes, setMaterialTypes] = useState([]);
   const [blocked, setBlocked] = useState('');
@@ -239,6 +216,7 @@ const WarehouseTracking = () => {
 
   useEffect(() => {
     apiService.getMaterialTypes().then((r) => setMaterialTypes(Array.isArray(r?.data) ? r.data : [])).catch(() => {});
+    apiService.get('/warehouse/filter-options').then((r) => setFilterOpts(r?.data || { customers: [], locations: [] })).catch(() => {});
     apiService.get('/warehouse/tags').then((r) => setTags(r?.data || [])).catch(() => {});
     apiService.get('/warehouse/meta').then((r) => setMeta(r?.data || { statuses: {} })).catch(() => {});
     apiService.get('/warehouse/summary').then((r) => setSummary(r?.data || null)).catch(() => {});
@@ -251,7 +229,7 @@ const WarehouseTracking = () => {
       const res = await apiService.get('/warehouse/batches', {
         page: page + 1, pageSize: rowsPerPage,
         search: search || undefined, status: status || undefined, customer: customer || undefined, location: location || undefined,
-        tagId: tagId || undefined, materialTypeId: materialTypeId || undefined, blocked: blocked || undefined, dateFrom: dateFrom || undefined, dateTo: dateTo || undefined,
+        tagId: tagId || undefined, condition: condition || undefined, materialTypeId: materialTypeId || undefined, blocked: blocked || undefined, dateFrom: dateFrom || undefined, dateTo: dateTo || undefined,
       });
       setRows(Array.isArray(res.data) ? res.data : []);
       setTotal(res.pagination?.totalItems ?? 0);
@@ -260,25 +238,14 @@ const WarehouseTracking = () => {
     } finally {
       setLoading(false);
     }
-  }, [page, rowsPerPage, search, status, customer, location, tagId, materialTypeId, blocked, dateFrom, dateTo]);
+  }, [page, rowsPerPage, search, status, customer, location, tagId, condition, materialTypeId, blocked, dateFrom, dateTo]);
   useEffect(() => { load(); }, [load]);
 
   const toggleRow = (id) => setExpanded((prev) => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n; });
-  const allKeys = [];
-  rows.forEach((g) => { allKeys.push(`g:${g.key}`); (g.lines || []).forEach((l) => { if ((l.children || []).length) allKeys.push(`b:${l.id}`); }); });
-  // Receipts open by default (their item batches show); split groups stay closed until opened. A row the user
-  // collapsed stays collapsed.
-  const seenKeys = useRef(new Set());
-  useEffect(() => {
-    const fresh = allKeys.filter((k) => k.startsWith('g:') && !seenKeys.current.has(k));
-    if (!fresh.length) return;
-    fresh.forEach((k) => seenKeys.current.add(k));
-    setExpanded((prev) => new Set([...prev, ...fresh]));
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rows]);
+  const batches = rows.flatMap((g) => g.lines || []);
+  const allKeys = batches.filter((l) => (l.children || []).length).map((l) => `b:${l.id}`);
   const allOpen = allKeys.length > 0 && allKeys.every((k) => expanded.has(k));
   const toggleAll = () => setExpanded(allOpen ? new Set() : new Set(allKeys));
-  const lineCount = rows.reduce((n, g) => n + (g.lines || []).length, 0);
 
   const doScan = async (e) => {
     e.preventDefault();
@@ -341,10 +308,16 @@ const WarehouseTracking = () => {
       <Paper elevation={0} variant="outlined" sx={{ borderRadius: 3, overflow: 'hidden' }}>
         <Box sx={{ p: 2, borderBottom: '1px solid', borderColor: 'divider', bgcolor: alpha(theme.palette.primary.main, 0.02) }}>
           <Stack direction="row" flexWrap="wrap" gap={1.5}>
-            <TextField size="small" label="Search batch / item / customer" value={search} onChange={reset(setSearch)} sx={{ width: 260 }}
+            <TextField size="small" label="Search batch / GRN / item / customer" value={search} onChange={reset(setSearch)} sx={{ width: 300 }}
               InputProps={{ startAdornment: <InputAdornment position="start"><IconSearch size={16} /></InputAdornment> }} />
-            <TextField size="small" label="Customer" value={customer} onChange={reset(setCustomer)} sx={{ width: 180 }} />
-            <TextField size="small" label="Location" value={location} onChange={reset(setLocation)} sx={{ width: 160 }} />
+            <FilterSelect
+              label="Customer" allLabel="All customers" width={220} value={customer} onChange={resetV(setCustomer)}
+              options={filterOpts.customers.map((c) => ({ value: c, label: c }))}
+            />
+            <FilterSelect
+              label="Location" allLabel="All locations" width={200} value={location} onChange={resetV(setLocation)}
+              options={filterOpts.locations.map((l) => ({ value: l, label: l }))}
+            />
             <FilterSelect
               label="Material type" allLabel="All material types" width={220} value={materialTypeId}
               onChange={resetV(setMaterialTypeId)}
@@ -355,8 +328,12 @@ const WarehouseTracking = () => {
               options={Object.entries(meta.statuses || {}).map(([k, v]) => ({ value: k, label: v }))}
             />
             <FilterSelect
+              label="Condition" allLabel="Any condition" width={200} value={condition} onChange={resetV(setCondition)}
+              options={tags.filter((t) => t.tag_group === 'condition').map((t) => ({ value: t.id, label: t.name }))}
+            />
+            <FilterSelect
               label="Tag" allLabel="All tags" width={250} value={tagId} onChange={resetV(setTagId)}
-              options={tags.map((t) => ({ value: t.id, label: t.name + ' \u00b7 ' + TAG_GROUP_LABELS[t.tag_group] }))}
+              options={tags.filter((t) => t.tag_group !== 'condition').map((t) => ({ value: t.id, label: t.name + ' \u00b7 ' + TAG_GROUP_LABELS[t.tag_group] }))}
             />
             <FilterSelect
               label="Hold" allLabel="Any" width={150} value={blocked} onChange={resetV(setBlocked)}
@@ -369,7 +346,7 @@ const WarehouseTracking = () => {
         </Box>
         <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ px: 2, py: 1, borderBottom: '1px solid', borderColor: 'divider' }}>
           <Typography variant="body2" color="text.secondary">
-            {total} receipt{total === 1 ? '' : 's'} · {lineCount} item batch{lineCount === 1 ? '' : 'es'} on this page
+            {total} item batch{total === 1 ? '' : 'es'}
           </Typography>
           {allKeys.length > 0 && (
             <Button size="small" onClick={toggleAll} startIcon={allOpen ? <IconArrowsMinimize size={16} /> : <IconArrowsMaximize size={16} />} sx={{ borderRadius: 2 }}>
@@ -381,18 +358,18 @@ const WarehouseTracking = () => {
           <Table size="small" stickyHeader>
             <TableHead>
               <TableRow>
-                {['Batch', 'Item', 'Customer', 'Total', 'Sold', 'Location', 'Status', 'Tags', 'Received'].map((h) => (
+                {['Customer / Batch', 'Item', 'Material type', 'Total', 'Location', 'Status', 'Tags', 'Received'].map((h) => (
                   <TableCell key={h} sx={HEAD_SX}>{h}</TableCell>
                 ))}
               </TableRow>
             </TableHead>
             <TableBody>
               {loading ? (
-                <TableRow><TableCell colSpan={9} align="center" sx={{ py: 8 }}><CircularProgress size={28} /></TableCell></TableRow>
+                <TableRow><TableCell colSpan={8} align="center" sx={{ py: 8 }}><CircularProgress size={28} /></TableCell></TableRow>
               ) : rows.length === 0 ? (
-                <TableRow><TableCell colSpan={9} align="center" sx={{ py: 8 }}><Typography color="text.secondary" fontWeight={600}>No material found</Typography></TableCell></TableRow>
-              ) : rows.map((g) => (
-                <ReceiptRows key={g.key} g={g} expanded={expanded} onToggle={toggleRow} categories={meta.categories || {}} onOpen={(id) => navigate(`/erp/warehouse/batch/${id}`)} />
+                <TableRow><TableCell colSpan={8} align="center" sx={{ py: 8 }}><Typography color="text.secondary" fontWeight={600}>No material found</Typography></TableCell></TableRow>
+              ) : batches.map((r) => (
+                <BatchRows key={r.id} r={r} expanded={expanded} onToggle={toggleRow} categories={meta.categories || {}} onOpen={(id) => navigate(`/erp/warehouse/batch/${id}`)} onGrn={(id) => navigate(`/erp/grn/view/${id}`)} />
               ))}
             </TableBody>
           </Table>

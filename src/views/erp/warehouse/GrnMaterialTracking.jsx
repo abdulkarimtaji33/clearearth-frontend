@@ -106,7 +106,7 @@ const GrnMaterialTracking = ({ grnId }) => {
           {receipt && <Chip size="small" variant="outlined" icon={<IconQrcode size={13} />} label={`Receipt ${receipt}`} sx={{ fontWeight: 700 }} />}
         </Stack>
         <Tooltip title="Open this GRN in Inventory (Material Tracking)">
-          <Button size="small" endIcon={<IconArrowRight size={14} />} onClick={() => navigate('/erp/warehouse')} sx={{ borderRadius: 2 }}>Open inventory</Button>
+          <Button size="small" endIcon={<IconArrowRight size={14} />} onClick={() => navigate(`/erp/warehouse?grnId=${grnId}&grn=${encodeURIComponent(lines?.[0]?.grn?.grn_number || '')}`)} sx={{ borderRadius: 2 }}>Open inventory</Button>
         </Tooltip>
       </Box>
       <Stack spacing={1.5} sx={{ p: 2 }}>

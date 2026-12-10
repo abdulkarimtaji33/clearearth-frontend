@@ -7,7 +7,7 @@ import { alpha, useTheme } from '@mui/material/styles';
 import {
   IconSearch, IconQrcode, IconBoxSeam, IconClockHour4, IconLock, IconTruckLoading, IconChevronRight, IconChevronDown, IconCornerDownRight, IconArrowsMaximize, IconArrowsMinimize, IconPackage, IconBriefcase,
 } from '@tabler/icons-react';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import PageContainer from '../../../components/container/PageContainer';
 import ListDateRangeFilter from '../../../components/erp/ListDateRangeFilter';
 import apiService from '../../../services/api';
@@ -236,6 +236,12 @@ const WarehouseTracking = () => {
   const [customer, setCustomer] = useState('');
   const [location, setLocation] = useState('');
   const [tagId, setTagId] = useState('');
+  // Opened from a GRN page: show only that GRN's batches (removable chip).
+  const [searchParams] = useSearchParams();
+  const [grnFilter, setGrnFilter] = useState(() => {
+    const id = searchParams.get('grnId');
+    return id ? { id, label: searchParams.get('grn') || `GRN ${id}` } : null;
+  });
   const [totals, setTotals] = useState([]);
   const [condition, setCondition] = useState('');
   const [filterOpts, setFilterOpts] = useState({ customers: [], locations: [] });
@@ -266,7 +272,7 @@ const WarehouseTracking = () => {
       const res = await apiService.get('/warehouse/batches', {
         page: page + 1, pageSize: rowsPerPage,
         search: search || undefined, status: status || undefined, customer: customer || undefined, location: location || undefined,
-        tagId: tagId || undefined, condition: condition || undefined, materialTypeId: materialTypeId || undefined, blocked: blocked || undefined, dateFrom: dateFrom || undefined, dateTo: dateTo || undefined,
+        tagId: tagId || undefined, grnId: grnFilter?.id || undefined, condition: condition || undefined, materialTypeId: materialTypeId || undefined, blocked: blocked || undefined, dateFrom: dateFrom || undefined, dateTo: dateTo || undefined,
       });
       setRows(Array.isArray(res.data) ? res.data : []);
       setTotal(res.pagination?.totalItems ?? 0);
@@ -276,7 +282,7 @@ const WarehouseTracking = () => {
     } finally {
       setLoading(false);
     }
-  }, [page, rowsPerPage, search, status, customer, location, tagId, condition, materialTypeId, blocked, dateFrom, dateTo]);
+  }, [page, rowsPerPage, search, status, customer, location, tagId, grnFilter, condition, materialTypeId, blocked, dateFrom, dateTo]);
   useEffect(() => { load(); }, [load]);
 
   const toggleRow = (id) => setExpanded((prev) => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n; });
@@ -300,6 +306,7 @@ const WarehouseTracking = () => {
   const holdOpts = [{ value: '1', label: 'Blocked only' }];
   const optLabel = (opts, v) => opts.find((o) => String(o.value) === String(v))?.label || String(v);
   const filterChips = [
+    grnFilter && { key: 'grn', label: 'GRN', value: grnFilter.label, onDelete: () => { setGrnFilter(null); setPage(0); } },
     search && { key: 'search', label: 'Search', value: search, onDelete: () => resetV(setSearch)('') },
     customer && { key: 'customer', label: 'Customer', value: customer, onDelete: () => resetV(setCustomer)('') },
     location && { key: 'location', label: 'Location', value: location, onDelete: () => resetV(setLocation)('') },
@@ -311,7 +318,7 @@ const WarehouseTracking = () => {
     (dateFrom || dateTo) && { key: 'date', label: 'Received', value: `${dateFrom || '\u2026'} \u2192 ${dateTo || '\u2026'}`, onDelete: () => { setDateFrom(''); setDateTo(''); setPage(0); } },
   ].filter(Boolean);
   const clearAllFilters = () => {
-    setSearch(''); setCustomer(''); setLocation(''); setMaterialTypeId(''); setStatus(''); setCondition(''); setTagId(''); setBlocked(''); setDateFrom(''); setDateTo(''); setPage(0);
+    setGrnFilter(null); setSearch(''); setCustomer(''); setLocation(''); setMaterialTypeId(''); setStatus(''); setCondition(''); setTagId(''); setBlocked(''); setDateFrom(''); setDateTo(''); setPage(0);
   };
 
   const doScan = async (e) => {

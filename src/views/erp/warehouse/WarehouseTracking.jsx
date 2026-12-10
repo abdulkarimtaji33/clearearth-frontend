@@ -92,52 +92,57 @@ const StockCell = ({ rows, bar, strong = true }) => {
   );
 };
 
-const GUIDE = { 1: 'primary', 2: 'secondary' };
-
-/** First cell: chevron (when the batch has groups) + customer, with the batch code and a linked GRN number beneath. */
-const CustomerCell = ({ r, level, open, hasKids, onToggle, onGrn, onDeal }) => {
+/** First column: the item, with the expand arrow when the batch has split groups. Group rows show their category instead. */
+const ItemCell = ({ r, level, open, hasKids, onToggle, categories }) => {
   const theme = useTheme();
-  const bar = level === 1 ? 'transparent' : alpha(theme.palette[GUIDE[2]].main, 0.45);
+  const bar = level === 1 ? 'transparent' : alpha(theme.palette.secondary.main, 0.45);
   return (
-    <TableCell sx={{ minWidth: 300, pl: level === 1 ? 1 : 6, borderLeft: '4px solid', borderLeftColor: bar }}>
-      <Stack direction="row" alignItems="flex-start" spacing={0.5}>
+    <TableCell sx={{ minWidth: 220, pl: level === 1 ? 1 : 6, borderLeft: '4px solid', borderLeftColor: bar }}>
+      <Stack direction="row" alignItems="center" spacing={0.5}>
         {level === 1 ? (
           hasKids ? (
-            <IconButton size="small" onClick={(e) => { e.stopPropagation(); onToggle(); }} sx={{ mt: 0.25 }}>
+            <IconButton size="small" onClick={(e) => { e.stopPropagation(); onToggle(); }}>
               {open ? <IconChevronDown size={18} /> : <IconChevronRight size={18} />}
             </IconButton>
           ) : <Box sx={{ width: 30, flexShrink: 0 }} />
-        ) : <IconCornerDownRight size={16} color={theme.palette.text.disabled} style={{ margin: '6px 7px 0', flexShrink: 0 }} />}
-        <Box minWidth={0}>
-          {level === 1 && <Typography variant="body2" fontWeight={700} noWrap sx={{ maxWidth: 240 }}>{r.customer_name || '—'}</Typography>}
-          <Stack direction="row" alignItems="center" spacing={0.75} flexWrap="wrap" useFlexGap sx={{ mt: level === 1 ? 0.4 : 0 }}>
-            <Chip size="small" label={r.batch_code} sx={{ fontFamily: 'monospace', fontWeight: 800, height: 22, borderRadius: 1.5, bgcolor: alpha(theme.palette[level === 1 ? 'primary' : 'secondary'].main, 0.1), color: level === 1 ? 'primary.main' : 'secondary.main' }} />
-            {level === 1 && r.grn && (
-              <Link
-                component="button" type="button" underline="hover"
-                onClick={(e) => { e.stopPropagation(); onGrn(r.grn.id); }}
-                sx={{ fontSize: '0.78rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 0.4 }}
-              >
-                <IconPackage size={13} />{r.grn.grn_number}
-              </Link>
-            )}
-            {level === 1 && hasKids && <Chip size="small" variant="outlined" label={`${(r.children || []).length} group${(r.children || []).length > 1 ? 's' : ''}`} sx={{ height: 20, fontSize: '0.68rem', fontWeight: 700 }} />}
-          </Stack>
-          {level === 1 && r.deal && (
-            <Link
-              component="button" type="button" underline="hover"
-              onClick={(e) => { e.stopPropagation(); onDeal(r.deal.id); }}
-              sx={{ mt: 0.4, fontSize: '0.74rem', fontWeight: 600, color: 'text.secondary', display: 'flex', alignItems: 'center', gap: 0.5, maxWidth: 270, textAlign: 'left' }}
-            >
-              <IconBriefcase size={13} style={{ flexShrink: 0 }} />
-              <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Deal {r.deal.deal_number}{r.deal.title ? ` \u00b7 ${r.deal.title}` : ''}</Box>
-            </Link>
-          )}
-        </Box>
+        ) : <IconCornerDownRight size={16} color={theme.palette.text.disabled} style={{ margin: '0 7px', flexShrink: 0 }} />}
+        {level === 1
+          ? <Typography variant="body2" fontWeight={800} noWrap sx={{ maxWidth: 220 }}>{r.item_name}</Typography>
+          : <Chip size="small" variant="outlined" label={categories[r.handling_category] || 'Group'} sx={{ fontWeight: 600 }} />}
       </Stack>
     </TableCell>
   );
 };
+
+/** Customer, with the batch code, linked GRN and linked deal beneath. Groups only show their batch code. */
+const CustomerCell = ({ r, level, hasKids, onGrn, onDeal }) => (
+  <TableCell sx={{ minWidth: 280 }}>
+    {level === 1 && <Typography variant="body2" fontWeight={700} noWrap sx={{ maxWidth: 260 }}>{r.customer_name || '\u2014'}</Typography>}
+    <Stack direction="row" alignItems="center" spacing={0.75} flexWrap="wrap" useFlexGap sx={{ mt: level === 1 ? 0.4 : 0 }}>
+      <Chip size="small" label={r.batch_code} sx={{ fontFamily: 'monospace', fontWeight: 800, height: 22, borderRadius: 1.5, bgcolor: (t) => alpha(t.palette[level === 1 ? 'primary' : 'secondary'].main, 0.1), color: level === 1 ? 'primary.main' : 'secondary.main' }} />
+      {level === 1 && r.grn && (
+        <Link
+          component="button" type="button" underline="hover"
+          onClick={(e) => { e.stopPropagation(); onGrn(r.grn.id); }}
+          sx={{ fontSize: '0.78rem', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 0.4 }}
+        >
+          <IconPackage size={13} />{r.grn.grn_number}
+        </Link>
+      )}
+      {level === 1 && hasKids && <Chip size="small" variant="outlined" label={`${(r.children || []).length} group${(r.children || []).length > 1 ? 's' : ''}`} sx={{ height: 20, fontSize: '0.68rem', fontWeight: 700 }} />}
+    </Stack>
+    {level === 1 && r.deal && (
+      <Link
+        component="button" type="button" underline="hover"
+        onClick={(e) => { e.stopPropagation(); onDeal(r.deal.id); }}
+        sx={{ mt: 0.4, fontSize: '0.74rem', fontWeight: 600, color: 'text.secondary', display: 'flex', alignItems: 'center', gap: 0.5, maxWidth: 270, textAlign: 'left' }}
+      >
+        <IconBriefcase size={13} style={{ flexShrink: 0 }} />
+        <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Deal {r.deal.deal_number}{r.deal.title ? ` \u00b7 ${r.deal.title}` : ''}</Box>
+      </Link>
+    )}
+  </TableCell>
+);
 
 const StatusCell = ({ r }) => (
   <TableCell sx={{ whiteSpace: 'nowrap' }}>
@@ -164,8 +169,8 @@ const BatchRows = ({ r, expanded, onToggle, categories, onOpen, onGrn, onDeal })
   return (
     <>
       <TableRow hover sx={{ cursor: 'pointer' }} onClick={() => onOpen(r.id)}>
-        <CustomerCell r={r} level={1} open={open} hasKids={kids.length > 0} onToggle={() => onToggle(bKey)} onGrn={onGrn} onDeal={onDeal} />
-        <TableCell><Typography variant="body2" fontWeight={700} noWrap sx={{ maxWidth: 200 }}>{r.item_name}</Typography></TableCell>
+        <ItemCell r={r} level={1} open={open} hasKids={kids.length > 0} onToggle={() => onToggle(bKey)} />
+        <CustomerCell r={r} level={1} hasKids={kids.length > 0} onGrn={onGrn} onDeal={onDeal} />
         <TableCell>
           <Typography variant="body2" noWrap sx={{ maxWidth: 170 }} color={r.make || r.model ? 'text.primary' : 'text.disabled'}>{[r.make, r.model].filter(Boolean).join(' \u00b7 ') || '\u2014'}</Typography>
           {r.serial_number && <Typography variant="caption" color="text.secondary" noWrap display="block" sx={{ fontFamily: 'monospace', maxWidth: 170 }}>S/N {r.serial_number}</Typography>}
@@ -186,8 +191,8 @@ const BatchRows = ({ r, expanded, onToggle, categories, onOpen, onGrn, onDeal })
       </TableRow>
       {open && kids.map((c) => (
         <TableRow key={c.id} hover sx={{ cursor: 'pointer', bgcolor: alpha(theme.palette.secondary.main, 0.03) }} onClick={() => onOpen(c.id)}>
+          <ItemCell r={c} level={2} categories={categories} />
           <CustomerCell r={c} level={2} />
-          <TableCell><Chip size="small" variant="outlined" label={categories[c.handling_category] || 'Group'} sx={{ fontWeight: 600 }} /></TableCell>
           <TableCell />
           <TableCell><Typography variant="body2" noWrap color={c.material_type ? 'text.primary' : 'text.disabled'}>{c.material_type || '—'}</Typography></TableCell>
           <StockCell rows={[c]} strong={false} />
@@ -373,7 +378,7 @@ const WarehouseTracking = () => {
           <Table size="small" stickyHeader>
             <TableHead>
               <TableRow>
-                {['Customer / Batch', 'Item', 'Make / Model', 'Material type', 'Total', 'Location', 'Status', 'Tags', 'Received'].map((h) => (
+                {['Item', 'Customer / Batch', 'Make / Model', 'Material type', 'Total', 'Location', 'Status', 'Tags', 'Received'].map((h) => (
                   <TableCell key={h} sx={HEAD_SX}>{h}</TableCell>
                 ))}
               </TableRow>

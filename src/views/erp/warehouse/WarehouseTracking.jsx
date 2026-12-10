@@ -159,6 +159,7 @@ const BatchRows = ({ r, expanded, onToggle, categories, onOpen, onGrn, onDeal })
   const total = Number(r.quantity) || 0;
   const assigned = Number(r.allocated_quantity) || 0;
   const pct = total > 0 ? Math.min(100, (assigned / total) * 100) : 0;
+  const unassigned = kids.length > 0 ? Math.max(0, total - assigned) : 0;
   return (
     <>
       <TableRow hover sx={{ cursor: 'pointer' }} onClick={() => onOpen(r.id)}>
@@ -195,6 +196,24 @@ const BatchRows = ({ r, expanded, onToggle, categories, onOpen, onGrn, onDeal })
           <TableCell />
         </TableRow>
       ))}
+      {open && unassigned > 0.0001 && (
+        <TableRow hover sx={{ cursor: 'pointer', bgcolor: alpha(theme.palette.warning.main, 0.045) }} onClick={() => onOpen(r.id)}>
+          <TableCell sx={{ pl: 6, borderLeft: '4px solid', borderLeftColor: alpha(theme.palette.warning.main, 0.55) }}>
+            <Stack direction="row" alignItems="center" spacing={0.5}>
+              <IconCornerDownRight size={16} color={theme.palette.text.disabled} style={{ margin: '0 7px', flexShrink: 0 }} />
+              <Chip size="small" variant="outlined" color="warning" label="Unassigned" sx={{ fontWeight: 700, borderStyle: 'dashed' }} />
+            </Stack>
+          </TableCell>
+          <TableCell><Typography variant="caption" color="text.secondary">Not in any group yet</Typography></TableCell>
+          <TableCell />
+          <TableCell><Typography variant="body2" noWrap color={r.material_type ? 'text.primary' : 'text.disabled'}>{r.material_type || '—'}</Typography></TableCell>
+          <TableCell><Typography variant="body2" fontWeight={600} noWrap>{withUnit(unassigned, r.unit_of_measure)}</Typography></TableCell>
+          <TableCell><Typography variant="body2" noWrap>{r.location || '—'}</Typography></TableCell>
+          <StatusCell r={r} />
+          <TableCell />
+          <TableCell />
+        </TableRow>
+      )}
     </>
   );
 };

@@ -47,6 +47,7 @@ import {
   inspectionDocumentAcceptLabel,
 } from '../../../utils/uploadFileTypes';
 import apiService from '../../../services/api';
+import MaterialTypeSelect from '../../../components/erp/MaterialTypeSelect';
 import TermsOrderSelector from '../../../components/erp/TermsOrderSelector';
 import { phoneYup, sanitizePhoneInput, PHONE_MAX_DIGITS, PHONE_PLACEHOLDER, PHONE_HELP_TEXT } from '../../../utils/phone';
 import { useAuth } from '../../../context/AuthContext';
@@ -2616,16 +2617,13 @@ const DealForm = () => {
                   },
                 }}
               />
-              <Autocomplete
-                fullWidth
-                options={materialTypes}
-                getOptionLabel={(opt) => opt.display_name || opt.value || ''}
-                value={materialTypes.find((m) => m.id === inspectionDetails.materialTypeId) || null}
-                onChange={(_, val) => setInspectionDetails({ ...inspectionDetails, materialTypeId: val?.id || null })}
-                renderInput={(params) => (
-                  <TextField {...params} label="Material Type (Required)" required sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2 } }} />
-                )}
-                isOptionEqualToValue={(opt, val) => opt.id === val?.id}
+              <MaterialTypeSelect
+                size="medium"
+                label="Material Type (Required)"
+                value={inspectionDetails.materialTypeId ? String(inspectionDetails.materialTypeId) : ''}
+                onChange={(v) => setInspectionDetails({ ...inspectionDetails, materialTypeId: v ? Number(v) : null })}
+                materialTypes={materialTypes}
+                onTypesChange={setMaterialTypes}
               />
               <TextField
                 fullWidth

@@ -401,7 +401,8 @@ const WarehouseTracking = () => {
           <Typography variant="body2" color="text.secondary">
             {total} item batch{total === 1 ? '' : 'es'}
           </Typography>
-          {totals.length > 0 && (
+          {/* The totals only appear once a search or filter narrows the list */}
+          {totals.length > 0 && filterChips.length > 0 && (
             <Stack direction="row" spacing={2} alignItems="center" flexWrap="wrap" useFlexGap sx={{ px: 2, py: 0.5, borderRadius: 2.5, bgcolor: alpha(theme.palette.primary.main, 0.08), border: '1px solid', borderColor: alpha(theme.palette.primary.main, 0.25) }}>
               {totals.map((t) => (
                 <Stack key={t.unit} direction="row" spacing={1.5} alignItems="center">

@@ -33,8 +33,7 @@ import {
   IconCash,
   IconUserCircle,
   IconCertificate,
-  IconLeaf,
-} from '@tabler/icons-react';
+  IconLeaf, IconListDetails } from '@tabler/icons-react';
 
 /**
  * Sidebar menu — gated purely by permissions (no role names).
@@ -155,14 +154,6 @@ const ErpMenuItems = [
   item('Inspection Requests', '/erp/inspection-requests', IconClipboardCheck, { permission: 'inspection_requests.read' }),
 
   // ─── Administration ─────────────────────────────────────────────────────────
-  heading('Administration'),
-  item('Roles & Access', '/erp/roles', IconShield, { permission: 'roles.read' }),
-  item('Users', '/erp/users', IconUsers, { permission: 'users.read' }),
-  item('Company Settings', '/erp/settings/company', IconSettings, { permission: 'settings.manage' }),
-  item('Fiscal Years', '/erp/settings/fiscal-years', IconCalendar, { permission: 'accounting.update' }),
-  item('Commission Settings', '/erp/commissions/settings', IconCoin, { permission: 'commissions.manage' }),
-  item('Carbon Footprint Factors', '/erp/settings/carbon-factors', IconLeaf, { permission: 'certificates.manage' }),
-
   // ─── My HR (self-service, always visible to every authenticated user) ───────
   heading('My HR'),
   item('My Profile', '/erp/hr/me', IconUserCircle, {}, [leaf('My Profile', '/erp/hr/me')]),
@@ -189,6 +180,16 @@ const ErpMenuItems = [
   item('Payroll Management', '/erp/hr/payroll/runs', IconCash, { permission: 'hr.payroll.read' }, [
     leaf('Payroll Runs', '/erp/hr/payroll/runs', { permission: 'hr.payroll.read' }),
   ]),
+
+  // ─── Administration (always last) ──────────────────────────────────────────
+  heading('Administration'),
+  item('Roles & Access', '/erp/roles', IconShield, { permission: 'roles.read' }),
+  item('Users', '/erp/users', IconUsers, { permission: 'users.read' }),
+  item('Company Settings', '/erp/settings/company', IconSettings, { permission: 'settings.manage' }),
+  item('Fiscal Years', '/erp/settings/fiscal-years', IconCalendar, { permission: 'accounting.update' }),
+  item('Commission Settings', '/erp/commissions/settings', IconCoin, { permission: 'commissions.manage' }),
+  item('Dropdowns', '/erp/settings/dropdowns', IconListDetails, { permission: 'settings.manage' }),
+  item('Carbon Footprint Factors', '/erp/settings/carbon-factors', IconLeaf, { permission: 'certificates.manage' }),
 ];
 
 export default ErpMenuItems;

@@ -84,6 +84,7 @@ const WorkOrderList = Loadable(lazyWithChunkReload(() => import('../views/erp/wo
 const WorkOrderForm = Loadable(lazyWithChunkReload(() => import('../views/erp/work-orders/WorkOrderForm')));
 const WorkOrderView = Loadable(lazyWithChunkReload(() => import('../views/erp/work-orders/WorkOrderView')));
 const CompanySettings = Loadable(lazyWithChunkReload(() => import('../views/erp/settings/CompanySettings')));
+const DropdownManager = Loadable(lazyWithChunkReload(() => import('../views/erp/settings/DropdownManager')));
 const ChangePassword = Loadable(lazyWithChunkReload(() => import('../views/erp/account/ChangePassword')));
 const MySignature = Loadable(lazyWithChunkReload(() => import('../views/erp/account/MySignature')));
 const FiscalYearManager = Loadable(lazyWithChunkReload(() => import('../views/erp/reports/FiscalYearManager')));
@@ -271,6 +272,7 @@ const Router = createBrowserRouter([
       { path: '/erp/certificates/view/:id', element: <CertificateDetail /> },
       { path: '/erp/settings/carbon-factors', element: <CarbonFactorsSettings /> },
       { path: '/erp/settings/company', element: <RequirePermission permission="settings.manage"><CompanySettings /></RequirePermission> },
+      { path: '/erp/settings/dropdowns', element: <RequirePermission permission="settings.manage"><DropdownManager /></RequirePermission> },
       { path: '/erp/account/password', element: <ChangePassword /> },
       { path: '/erp/account/signature', element: <MySignature /> },
       { path: '/erp/settings/fiscal-years', element: <FiscalYearManager /> },

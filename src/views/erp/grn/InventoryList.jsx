@@ -9,6 +9,7 @@ import { IconBoxSeam, IconSearch, IconPackageOff } from '@tabler/icons-react';
 import { useNavigate } from 'react-router';
 import PageContainer from '../../../components/container/PageContainer';
 import apiService from '../../../services/api';
+import FilterSelect from '../../../components/erp/FilterSelect';
 
 const STATUS_COLOR = { new: 'default', submitted: 'info', approved: 'success' };
 
@@ -30,6 +31,11 @@ const InventoryList = () => {
   const [total, setTotal] = useState(0);
   const [totals, setTotals] = useState([]);
   const [search, setSearch] = useState('');
+  const [materialTypeId, setMaterialTypeId] = useState('');
+  const [materialTypes, setMaterialTypes] = useState([]);
+  useEffect(() => {
+    apiService.getMaterialTypes().then((r) => setMaterialTypes(Array.isArray(r?.data) ? r.data : [])).catch(() => {});
+  }, []);
   const [grnNumber, setGrnNumber] = useState('');
   const [status, setStatus] = useState('');
   const [dateFrom, setDateFrom] = useState('');
@@ -45,6 +51,7 @@ const InventoryList = () => {
         search: search || undefined,
         grnNumber: grnNumber || undefined,
         status: status || undefined,
+        materialTypeId: materialTypeId || undefined,
         dateFrom: dateFrom || undefined,
         dateTo: dateTo || undefined,
       });
@@ -56,7 +63,7 @@ const InventoryList = () => {
     } finally {
       setLoading(false);
     }
-  }, [page, rowsPerPage, search, grnNumber, status, dateFrom, dateTo]);
+  }, [page, rowsPerPage, search, grnNumber, status, materialTypeId, dateFrom, dateTo]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -116,16 +123,16 @@ const InventoryList = () => {
               onChange={(e) => { setGrnNumber(e.target.value); setPage(0); }}
               sx={{ width: 180 }}
             />
-            <TextField
-              select size="small" label="GRN status" value={status}
-              onChange={(e) => { setStatus(e.target.value); setPage(0); }}
-              sx={{ width: 180 }}
-            >
-              <MenuItem value="">All statuses</MenuItem>
-              <MenuItem value="new">New</MenuItem>
-              <MenuItem value="submitted">Submitted</MenuItem>
-              <MenuItem value="approved">Approved</MenuItem>
-            </TextField>
+            <FilterSelect
+              label="GRN status" allLabel="All statuses" width={190} value={status}
+              onChange={(v) => { setStatus(v); setPage(0); }}
+              options={[{ value: 'new', label: 'New' }, { value: 'submitted', label: 'Submitted' }, { value: 'approved', label: 'Approved' }]}
+            />
+            <FilterSelect
+              label="Material type" allLabel="All material types" width={220} value={materialTypeId}
+              onChange={(v) => { setMaterialTypeId(v); setPage(0); }}
+              options={materialTypes.map((m) => ({ value: m.id, label: m.display_name || m.value }))}
+            />
           </Stack>
         </Box>
 

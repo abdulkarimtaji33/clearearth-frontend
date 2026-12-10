@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Box, Typography, Stack, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Chip,
   CircularProgress, Alert, TablePagination, TextField, MenuItem, InputAdornment, Button, Grid, IconButton, Collapse, LinearProgress, Tooltip,
@@ -11,6 +11,7 @@ import { useNavigate } from 'react-router';
 import PageContainer from '../../../components/container/PageContainer';
 import ListDateRangeFilter from '../../../components/erp/ListDateRangeFilter';
 import apiService from '../../../services/api';
+import FilterSelect from '../../../components/erp/FilterSelect';
 
 export const TAG_GROUP_LABELS = { material_type: 'Material type', condition: 'Condition', action: 'Action / handling', special: 'Special handling' };
 export const STATUS_COLOR = {
@@ -224,6 +225,8 @@ const WarehouseTracking = () => {
   const [customer, setCustomer] = useState('');
   const [location, setLocation] = useState('');
   const [tagId, setTagId] = useState('');
+  const [materialTypeId, setMaterialTypeId] = useState('');
+  const [materialTypes, setMaterialTypes] = useState([]);
   const [blocked, setBlocked] = useState('');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
@@ -235,6 +238,7 @@ const WarehouseTracking = () => {
   const [scanError, setScanError] = useState('');
 
   useEffect(() => {
+    apiService.getMaterialTypes().then((r) => setMaterialTypes(Array.isArray(r?.data) ? r.data : [])).catch(() => {});
     apiService.get('/warehouse/tags').then((r) => setTags(r?.data || [])).catch(() => {});
     apiService.get('/warehouse/meta').then((r) => setMeta(r?.data || { statuses: {} })).catch(() => {});
     apiService.get('/warehouse/summary').then((r) => setSummary(r?.data || null)).catch(() => {});
@@ -247,7 +251,7 @@ const WarehouseTracking = () => {
       const res = await apiService.get('/warehouse/batches', {
         page: page + 1, pageSize: rowsPerPage,
         search: search || undefined, status: status || undefined, customer: customer || undefined, location: location || undefined,
-        tagId: tagId || undefined, blocked: blocked || undefined, dateFrom: dateFrom || undefined, dateTo: dateTo || undefined,
+        tagId: tagId || undefined, materialTypeId: materialTypeId || undefined, blocked: blocked || undefined, dateFrom: dateFrom || undefined, dateTo: dateTo || undefined,
       });
       setRows(Array.isArray(res.data) ? res.data : []);
       setTotal(res.pagination?.totalItems ?? 0);
@@ -256,12 +260,21 @@ const WarehouseTracking = () => {
     } finally {
       setLoading(false);
     }
-  }, [page, rowsPerPage, search, status, customer, location, tagId, blocked, dateFrom, dateTo]);
+  }, [page, rowsPerPage, search, status, customer, location, tagId, materialTypeId, blocked, dateFrom, dateTo]);
   useEffect(() => { load(); }, [load]);
 
   const toggleRow = (id) => setExpanded((prev) => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const allKeys = [];
   rows.forEach((g) => { allKeys.push(`g:${g.key}`); (g.lines || []).forEach((l) => { if ((l.children || []).length) allKeys.push(`b:${l.id}`); }); });
+  // Receipts and their split groups open by default; a row the user collapsed stays collapsed.
+  const seenKeys = useRef(new Set());
+  useEffect(() => {
+    const fresh = allKeys.filter((k) => !seenKeys.current.has(k));
+    if (!fresh.length) return;
+    fresh.forEach((k) => seenKeys.current.add(k));
+    setExpanded((prev) => new Set([...prev, ...fresh]));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rows]);
   const allOpen = allKeys.length > 0 && allKeys.every((k) => expanded.has(k));
   const toggleAll = () => setExpanded(allOpen ? new Set() : new Set(allKeys));
   const lineCount = rows.reduce((n, g) => n + (g.lines || []).length, 0);
@@ -278,6 +291,7 @@ const WarehouseTracking = () => {
   };
 
   const reset = (fn) => (e) => { fn(e.target.value); setPage(0); };
+  const resetV = (fn) => (v) => { fn(v); setPage(0); };
 
   return (
     <PageContainer title="Inventory (Material Tracking)" description="Warehouse material tracking and tag-based segregation">
@@ -330,18 +344,23 @@ const WarehouseTracking = () => {
               InputProps={{ startAdornment: <InputAdornment position="start"><IconSearch size={16} /></InputAdornment> }} />
             <TextField size="small" label="Customer" value={customer} onChange={reset(setCustomer)} sx={{ width: 180 }} />
             <TextField size="small" label="Location" value={location} onChange={reset(setLocation)} sx={{ width: 160 }} />
-            <TextField select size="small" label="Status" value={status} onChange={reset(setStatus)} sx={{ width: 190 }}>
-              <MenuItem value="">All statuses</MenuItem>
-              {Object.entries(meta.statuses || {}).map(([k, v]) => <MenuItem key={k} value={k}>{v}</MenuItem>)}
-            </TextField>
-            <TextField select size="small" label="Tag" value={tagId} onChange={reset(setTagId)} sx={{ width: 220 }}>
-              <MenuItem value="">All tags</MenuItem>
-              {tags.map((t) => <MenuItem key={t.id} value={t.id}>{t.name} · {TAG_GROUP_LABELS[t.tag_group]}</MenuItem>)}
-            </TextField>
-            <TextField select size="small" label="Hold" value={blocked} onChange={reset(setBlocked)} sx={{ width: 150 }}>
-              <MenuItem value="">Any</MenuItem>
-              <MenuItem value="1">Blocked only</MenuItem>
-            </TextField>
+            <FilterSelect
+              label="Material type" allLabel="All material types" width={220} value={materialTypeId}
+              onChange={resetV(setMaterialTypeId)}
+              options={materialTypes.map((m) => ({ value: m.id, label: m.display_name || m.value }))}
+            />
+            <FilterSelect
+              label="Status" allLabel="All statuses" width={200} value={status} onChange={resetV(setStatus)}
+              options={Object.entries(meta.statuses || {}).map(([k, v]) => ({ value: k, label: v }))}
+            />
+            <FilterSelect
+              label="Tag" allLabel="All tags" width={250} value={tagId} onChange={resetV(setTagId)}
+              options={tags.map((t) => ({ value: t.id, label: t.name + ' \u00b7 ' + TAG_GROUP_LABELS[t.tag_group] }))}
+            />
+            <FilterSelect
+              label="Hold" allLabel="Any" width={150} value={blocked} onChange={resetV(setBlocked)}
+              options={[{ value: '1', label: 'Blocked only' }]}
+            />
           </Stack>
           <Box sx={{ mt: 1.5 }}>
             <ListDateRangeFilter dateFrom={dateFrom} dateTo={dateTo} onFromChange={(v) => { setDateFrom(v); setPage(0); }} onToChange={(v) => { setDateTo(v); setPage(0); }} onClear={() => { setDateFrom(''); setDateTo(''); setPage(0); }} helperText="Received date" compact />

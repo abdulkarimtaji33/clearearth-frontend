@@ -58,7 +58,7 @@ export const withUnit = (n, unit) => `${num(n)} ${unit || ''}`.trim();
  */
 export const stockOf = (r) => {
   const received = Number(r.quantity) || 0;
-  const kids = r.children || [];
+  const kids = r.stock_children || r.children || [];
   const loose = Math.max(0, received - kids.reduce((s, c) => s + (Number(c.quantity) || 0), 0));
   const out = (status) => kids.filter((c) => c.status === status).reduce((s, c) => s + (Number(c.quantity) || 0), 0) + (r.status === status ? loose : 0);
   const sold = out('sold');
@@ -111,7 +111,7 @@ const ItemCell = ({ r, level, open, hasKids, onToggle, categories }) => {
           ? (
             <Stack direction="row" alignItems="center" spacing={0.75} flexWrap="wrap" useFlexGap>
               <Typography variant="body2" fontWeight={800} noWrap sx={{ maxWidth: 220 }}>{r.item_name}</Typography>
-              {hasKids && <Chip size="small" variant="outlined" label={`${(r.children || []).length} group${(r.children || []).length > 1 ? 's' : ''}`} sx={{ height: 20, fontSize: '0.68rem', fontWeight: 700 }} />}
+              {hasKids && <Chip size="small" variant="outlined" label={`${r.group_count ?? (r.children || []).length} group${(r.group_count ?? (r.children || []).length) > 1 ? 's' : ''}`} sx={{ height: 20, fontSize: '0.68rem', fontWeight: 700 }} />}
             </Stack>
           )
           : <Chip size="small" variant="outlined" label={categories[r.handling_category] || 'Group'} sx={{ fontWeight: 600 }} />}
@@ -155,12 +155,14 @@ const TagsCell = ({ r }) => (
 const BatchRows = ({ r, expanded, onToggle, categories, onOpen, onGrn, onDeal }) => {
   const theme = useTheme();
   const kids = r.children || [];
+  const groupCount = r.group_count ?? kids.length;
   const bKey = `b:${r.id}`;
   const open = expanded.has(bKey);
   const total = Number(r.quantity) || 0;
   const assigned = Number(r.allocated_quantity) || 0;
   const pct = total > 0 ? Math.min(100, (assigned / total) * 100) : 0;
-  const unassigned = kids.length > 0 ? Math.max(0, total - assigned) : 0;
+  // The unassigned part is only listed when every group is listed too (no filter is narrowing them).
+  const unassigned = groupCount > 0 && kids.length === groupCount ? Math.max(0, total - assigned) : 0;
   return (
     <>
       <TableRow hover sx={{ cursor: 'pointer' }} onClick={() => onOpen(r.id)}>
@@ -281,6 +283,11 @@ const WarehouseTracking = () => {
   const allKeys = batches.filter((l) => (l.children || []).length).map((l) => `b:${l.id}`);
   const allOpen = allKeys.length > 0 && allKeys.every((k) => expanded.has(k));
   const toggleAll = () => setExpanded(allOpen ? new Set() : new Set(allKeys));
+  // With a status / tag / condition / hold filter on, open the batches so the matching groups are visible.
+  useEffect(() => {
+    if (status || tagId || condition || blocked) setExpanded(new Set(allKeys));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rows]);
 
   const doScan = async (e) => {
     e.preventDefault();

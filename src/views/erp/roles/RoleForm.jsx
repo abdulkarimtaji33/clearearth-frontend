@@ -163,7 +163,10 @@ const RoleForm = () => {
     const removed = [...orig.selected].filter((n) => !selected.has(n)).map((n) => labelOf[n] || n);
     const scopeChanges = (catalog?.dataScopes || [])
       .filter((d) => (scopes[d.key] || d.default) !== (orig.scopes[d.key] || d.default))
-      .map((d) => `${d.label}: ${orig.scopes[d.key] || d.default} → ${scopes[d.key] || d.default}`);
+      .map((d) => {
+        const show = (v) => (d.kind === 'material_types' ? (!v || v === 'all' ? 'all material types' : `${String(v).split(',').length} material type(s)`) : v);
+        return `${d.label}: ${show(orig.scopes[d.key] || d.default)} → ${show(scopes[d.key] || d.default)}`;
+      });
     const fieldChanges = (catalog?.fieldGroups || [])
       .filter((g) => hidden.includes(g.key) !== orig.hidden.includes(g.key))
       .map((g) => `${g.label}: ${hidden.includes(g.key) ? 'now hidden' : 'now visible'}`);

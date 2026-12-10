@@ -166,7 +166,7 @@ const GrnView = () => {
                   size="small"
                   sx={{ fontWeight: 700, textTransform: 'capitalize' }}
                 />
-                {grn.workOrder && (
+                {grn.workOrder?.title && (
                   <Chip variant="outlined" label={grn.workOrder.title} size="small" />
                 )}
               </Stack>
@@ -182,7 +182,7 @@ const GrnView = () => {
             >
               {pdfLoading ? 'Downloading…' : 'Download GRN report'}
             </Button>
-            {grn.status === 'new' && (
+            {grn.status === 'new' && canApprove && (
               <Button
                 variant="outlined"
                 startIcon={<IconEdit size={16} />}

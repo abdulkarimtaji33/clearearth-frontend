@@ -99,7 +99,7 @@ const ManageDialog = ({ open, facilities, onClose, onChanged }) => {
  */
 const StorageFacilitySelect = ({ value, onChange, valueKey = 'id', label = 'Storage facility', current, sx, ...fieldProps }) => {
   const { hasPermission } = useAuth();
-  const canManage = hasPermission('grn.update');
+  const canManage = hasPermission('grn.update') || hasPermission('warehouse.update');
   const [facilities, setFacilities] = useState([]);
   const [open, setOpen] = useState(false);
 

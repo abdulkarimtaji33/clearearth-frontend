@@ -1,5 +1,6 @@
-import React from 'react';
-import { Box, Card, CardContent, Stack, ToggleButton, ToggleButtonGroup, Typography, Alert } from '@mui/material';
+import React, { useEffect, useState } from 'react';
+import { Autocomplete, Box, Card, CardContent, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography, Alert } from '@mui/material';
+import apiService from '../../../services/api';
 import { IconUser, IconUsersGroup, IconWorld } from '@tabler/icons-react';
 
 const SCOPE_META = {
@@ -8,9 +9,36 @@ const SCOPE_META = {
   all: { label: 'Everything', hint: 'All records in the company', icon: <IconWorld size={16} /> },
 };
 
+/** "Limit to these material types": empty = all material types. The stored value is "all" or "6,7". */
+const MaterialTypesPicker = ({ value, onChange, readOnly, types }) => {
+  const ids = !value || value === 'all' ? [] : String(value).split(',').map(Number);
+  const selected = types.filter((t) => ids.includes(t.id));
+  return (
+    <Autocomplete
+      multiple
+      size="small"
+      disabled={readOnly}
+      options={types}
+      value={selected}
+      onChange={(_, list) => onChange(list.length ? list.map((t) => t.id).sort((a, b) => a - b).join(',') : 'all')}
+      getOptionLabel={(t) => t.display_name || t.value}
+      isOptionEqualToValue={(a, b) => a.id === b.id}
+      noOptionsText="No match"
+      sx={{ minWidth: { xs: 260, md: 380 } }}
+      renderInput={(params) => <TextField {...params} label="Material types" placeholder={selected.length ? '' : 'All material types'} />}
+    />
+  );
+};
+
 /** Per-module data scope selector (own / team / all). */
 const DataScopePanel = ({ catalog, scopes, onChange, readOnly = false }) => {
   const defs = catalog?.dataScopes || [];
+  const [types, setTypes] = useState([]);
+  useEffect(() => {
+    if (!defs.some((d) => d.kind === 'material_types')) return;
+    apiService.getMaterialTypes().then((r) => setTypes(Array.isArray(r?.data) ? r.data : [])).catch(() => {});
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [catalog]);
   return (
     <Box>
       <Alert severity="info" icon={false} sx={{ mb: 2 }}>
@@ -27,9 +55,12 @@ const DataScopePanel = ({ catalog, scopes, onChange, readOnly = false }) => {
                     <Typography fontWeight={700}>{def.label}</Typography>
                     <Typography variant="body2" color="text.secondary">{def.description}</Typography>
                     <Typography variant="caption" color="primary.main" sx={{ display: 'block', mt: 0.5 }}>
-                      {SCOPE_META[value]?.hint}
+                      {def.kind === 'material_types' ? (value === 'all' ? 'No limit: every material type' : 'Only the material types chosen here') : SCOPE_META[value]?.hint}
                     </Typography>
                   </Box>
+                  {def.kind === 'material_types' ? (
+                    <MaterialTypesPicker value={value} types={types} readOnly={readOnly} onChange={(v) => onChange({ ...scopes, [def.key]: v })} />
+                  ) : (
                   <ToggleButtonGroup
                     exclusive
                     size="small"
@@ -45,6 +76,7 @@ const DataScopePanel = ({ catalog, scopes, onChange, readOnly = false }) => {
                       </ToggleButton>
                     ))}
                   </ToggleButtonGroup>
+                  )}
                 </Stack>
               </CardContent>
             </Card>

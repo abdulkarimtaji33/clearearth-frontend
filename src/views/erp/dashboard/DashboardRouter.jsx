@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
-import { Box, CircularProgress, Alert } from '@mui/material';
+import { Box, CircularProgress, Alert, Typography } from '@mui/material';
 import { useAuth } from '../../../context/AuthContext';
 import { useSocket } from '../../../context/SocketContext';
 import apiService from '../../../services/api';
@@ -13,6 +13,7 @@ import DriverPickupList from '../driver/DriverPickupList';
 import SuperAdminDashboard from './SuperAdminDashboard';
 import AccountsDashboard from './AccountsDashboard';
 import HrDashboardWidgets from '../hr/HrDashboardWidgets';
+import InventoryPanel from './InventoryPanel';
 import DateRangeFilter, { DEFAULT_RANGE, rangeToParams } from './shared/DateRangeFilter';
 
 // Which dashboard a user gets is decided by their dashboard.view_* permissions (first match wins),
@@ -28,7 +29,7 @@ const VARIANTS = [
   ['dashboard.view_sales', SalesDashboard, 'sales'],
 ];
 
-const DashboardRouter = () => {
+const DashboardInner = () => {
   const { user, hasPermission } = useAuth();
   const { on, connected } = useSocket() || {};
   const variant = VARIANTS.find(([perm]) => hasPermission(perm)) || [null, SalesDashboard, 'sales'];
@@ -110,6 +111,27 @@ const DashboardRouter = () => {
       )}
     </PageContainer>
   );
+};
+
+/**
+ * Someone with no dashboard permission but with access to material tracking (e.g. an IT technician) lands on the
+ * inventory overview instead of an empty sales dashboard.
+ */
+const DashboardRouter = () => {
+  const { hasPermission } = useAuth();
+  const hasDashboard = VARIANTS.some(([perm]) => hasPermission(perm));
+  if (!hasDashboard && hasPermission('warehouse.read')) {
+    return (
+      <PageContainer title="Dashboard" description="Material tracking overview">
+        <Box mb={3}>
+          <Typography variant="h4" fontWeight={900} lineHeight={1.2}>Material tracking</Typography>
+          <Typography variant="body2" color="text.secondary" mt={0.25}>Stock, inspections and holds at a glance</Typography>
+        </Box>
+        <InventoryPanel />
+      </PageContainer>
+    );
+  }
+  return <DashboardInner />;
 };
 
 export default DashboardRouter;

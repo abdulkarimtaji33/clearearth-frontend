@@ -8,6 +8,7 @@ import { IconArrowLeft, IconPrinter, IconCut, IconPlayerPlay, IconPlus, IconTras
 import { useNavigate, useParams } from 'react-router';
 import PageContainer from '../../../components/container/PageContainer';
 import apiService from '../../../services/api';
+import { useAuth } from '../../../context/AuthContext';
 import { STATUS_COLOR, TagChip, TAG_GROUP_LABELS } from './WarehouseTracking';
 import StorageFacilitySelect from '../../../components/erp/StorageFacilitySelect';
 
@@ -18,6 +19,8 @@ const WarehouseBatchView = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const theme = useTheme();
+  const { hasPermission } = useAuth();
+  const canWrite = hasPermission('warehouse.update') || hasPermission('grn.update');
   const [b, setB] = useState(null);
   const [meta, setMeta] = useState({ statuses: {}, categories: {}, actions: {} });
   const [tags, setTags] = useState([]);
@@ -143,18 +146,19 @@ const WarehouseBatchView = () => {
               <Typography variant="subtitle2" fontWeight={800} mb={1}>Tags</Typography>
               <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, mb: 1.5 }}>
                 {(b.tags || []).map((t) => (
-                  <TagChip key={t.id} tag={t} onDelete={() => run(() => apiService.delete(`/warehouse/batches/${id}/tags/${t.id}`))} />
+                  <TagChip key={t.id} tag={t} onDelete={!canWrite ? undefined : () => run(() => apiService.delete(`/warehouse/batches/${id}/tags/${t.id}`))} />
                 ))}
                 {!(b.tags || []).length && <Typography variant="body2" color="text.disabled">No tags</Typography>}
               </Box>
-              <Stack direction="row" spacing={1}>
+              {canWrite && <Stack direction="row" spacing={1}>
                 <TextField select size="small" label="Add a tag" value={tagToAdd} onChange={(e) => setTagToAdd(e.target.value)} sx={{ minWidth: 260 }}>
                   {addable.map((t) => <MenuItem key={t.id} value={t.id}>{t.name} · {TAG_GROUP_LABELS[t.tag_group]}</MenuItem>)}
                 </TextField>
                 <Button variant="outlined" disabled={!tagToAdd || busy} startIcon={<IconPlus size={16} />} onClick={() => run(() => apiService.post(`/warehouse/batches/${id}/tags`, { tagId: tagToAdd }), () => setTagToAdd(''))} sx={{ borderRadius: 2 }}>Add</Button>
-              </Stack>
+              </Stack>}
             </Paper>
 
+            {canWrite && (
             <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 3, mb: 2.5 }}>
               <Stack direction="row" justifyContent="space-between" alignItems="center" mb={1.5} flexWrap="wrap" gap={1}>
                 <Typography variant="subtitle2" fontWeight={800}>What do you want to do with this material?</Typography>
@@ -171,6 +175,7 @@ const WarehouseBatchView = () => {
                 {!(b.available_actions || []).length && <Typography variant="body2" color="text.disabled">No further action: this material has reached its final outcome.</Typography>}
               </Box>
             </Paper>
+            )}
 
             {(b.children || []).length > 0 && (
               <Paper variant="outlined" sx={{ borderRadius: 3, mb: 2.5, overflow: 'hidden' }}>

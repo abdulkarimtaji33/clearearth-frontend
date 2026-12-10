@@ -266,10 +266,11 @@ const WarehouseTracking = () => {
   const toggleRow = (id) => setExpanded((prev) => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n; });
   const allKeys = [];
   rows.forEach((g) => { allKeys.push(`g:${g.key}`); (g.lines || []).forEach((l) => { if ((l.children || []).length) allKeys.push(`b:${l.id}`); }); });
-  // Receipts and their split groups open by default; a row the user collapsed stays collapsed.
+  // Receipts open by default (their item batches show); split groups stay closed until opened. A row the user
+  // collapsed stays collapsed.
   const seenKeys = useRef(new Set());
   useEffect(() => {
-    const fresh = allKeys.filter((k) => !seenKeys.current.has(k));
+    const fresh = allKeys.filter((k) => k.startsWith('g:') && !seenKeys.current.has(k));
     if (!fresh.length) return;
     fresh.forEach((k) => seenKeys.current.add(k));
     setExpanded((prev) => new Set([...prev, ...fresh]));
@@ -347,7 +348,7 @@ const WarehouseTracking = () => {
             <FilterSelect
               label="Material type" allLabel="All material types" width={220} value={materialTypeId}
               onChange={resetV(setMaterialTypeId)}
-              options={materialTypes.map((m) => ({ value: m.id, label: m.display_name || m.value }))}
+              options={materialTypes.filter((m) => !Array.isArray(meta.materialTypeIds) || meta.materialTypeIds.includes(m.id)).map((m) => ({ value: m.id, label: m.display_name || m.value }))}
             />
             <FilterSelect
               label="Status" allLabel="All statuses" width={200} value={status} onChange={resetV(setStatus)}

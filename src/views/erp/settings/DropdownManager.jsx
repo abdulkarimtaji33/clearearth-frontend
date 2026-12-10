@@ -5,7 +5,7 @@ import {
 } from '@mui/material';
 import { alpha, useTheme } from '@mui/material/styles';
 import {
-  IconArrowDown, IconArrowUp, IconCheck, IconListDetails, IconPencil, IconPlus, IconSearch, IconX, IconEyeOff,
+  IconArrowDown, IconArrowUp, IconCheck, IconListDetails, IconPencil, IconPlus, IconSearch, IconX, IconEyeOff, IconLock,
 } from '@tabler/icons-react';
 import PageContainer from '../../../components/container/PageContainer';
 import apiService from '../../../services/api';
@@ -214,6 +214,12 @@ const DropdownManager = () => {
         </Box>
       </Stack>
 
+      <Alert
+        severity="warning" icon={<IconLock size={20} />}
+        sx={{ mb: 2.5, borderRadius: 2.5, alignItems: 'center', border: '1px solid', borderColor: 'warning.main', fontWeight: 600 }}
+      >
+        Dropdowns are sensitive and connected to existing data. Deletion is not allowed.
+      </Alert>
       {catError && <Alert severity="error" sx={{ mb: 2, borderRadius: 2 }}>{catError}</Alert>}
 
       {loadingCats ? (

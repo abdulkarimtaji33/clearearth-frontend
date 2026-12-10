@@ -9,6 +9,7 @@ import { useNavigate, useSearchParams, useParams } from 'react-router';
 import PageContainer from '../../../components/container/PageContainer';
 import UomSelectField from '../../../components/erp/UomSelectField';
 import apiService from '../../../services/api';
+import MaterialTypeSelect from '../../../components/erp/MaterialTypeSelect';
 import GrnEvidenceThumbs from './GrnEvidenceThumbs';
 import StorageFacilitySelect from '../../../components/erp/StorageFacilitySelect';
 
@@ -386,21 +387,13 @@ const GrnForm = () => {
                     onChange={(e) => updateItem(idx, 'itemName', e.target.value)}
                     sx={{ flex: 2, minWidth: 180 }}
                   />
-                  <TextField
-                    select
-                    size="small"
-                    label="Material type"
+                  <MaterialTypeSelect
                     value={it.materialTypeId}
-                    onChange={(e) => updateItem(idx, 'materialTypeId', e.target.value)}
-                    sx={{ minWidth: 160 }}
-                  >
-                    <MenuItem value="">— None —</MenuItem>
-                    {materialTypes.map((m) => (
-                      <MenuItem key={m.id} value={String(m.id)}>
-                        {m.display_name || m.value}
-                      </MenuItem>
-                    ))}
-                  </TextField>
+                    onChange={(v) => updateItem(idx, 'materialTypeId', v)}
+                    materialTypes={materialTypes}
+                    onTypesChange={setMaterialTypes}
+                    sx={{ minWidth: 190 }}
+                  />
                   <TextField
                     size="small"
                     label="Qty"

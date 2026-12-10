@@ -1,9 +1,19 @@
 // SWR fetcher function
+import formatApiErrorMessage from '../utils/formatApiError';
+
+// Read the server's message from a failed response so users see the real reason.
+const failWith = async (res, fallback) => {
+  let data = null;
+  try { data = await res.json(); } catch (e) { /* non-JSON body */ }
+  const error = new Error(formatApiErrorMessage(data, fallback));
+  error.status = res.status;
+  throw error;
+};
 
 const getFetcher = (url) =>
   fetch(url).then((res) => {
     if (!res.ok) {
-      throw new Error('Failed to fetch the data');
+      return failWith(res, 'The data could not be loaded. Please try again.');
     }
     return res.json();
   });
@@ -15,7 +25,7 @@ const postFetcher = (url, arg) =>
     body: JSON.stringify(arg),
   }).then((res) => {
     if (!res.ok) {
-      throw new Error('Failed to post data');
+      return failWith(res, 'Your data could not be saved. Please try again.');
     }
     return res.json();
   });
@@ -27,7 +37,7 @@ const putFetcher = (url, arg) =>
     body: JSON.stringify(arg),
   }).then((res) => {
     if (!res.ok) {
-      throw new Error('Failed to updated data');
+      return failWith(res, 'Your changes could not be saved. Please try again.');
     }
     return res.json();
   });
@@ -39,7 +49,7 @@ const patchFetcher = (url, arg) =>
     body: JSON.stringify(arg),
   }).then((res) => {
     if (!res.ok) {
-      throw new Error('Failed to updated data');
+      return failWith(res, 'Your changes could not be saved. Please try again.');
     }
     return res.json();
   });
@@ -51,7 +61,7 @@ const deleteFetcher = (url, arg) =>
     body: JSON.stringify(arg),
   }).then((res) => {
     if (!res.ok) {
-      throw new Error('Failed to delete data');
+      return failWith(res, 'The item could not be deleted. Please try again.');
     }
     return res.json();
   });

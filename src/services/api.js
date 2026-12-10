@@ -113,15 +113,29 @@ class ApiService {
       const contentType = response.headers.get('content-type') || '';
       let data;
       if (contentType.includes('application/json')) {
-        data = await response.json();
+        try {
+          data = await response.json();
+        } catch (parseErr) {
+          const e = new Error('The server sent an unreadable response. Please refresh the page and try again.');
+          e.status = response.status;
+          throw e;
+        }
       } else {
         const text = await response.text().catch(() => '');
         const error = new Error(
           response.status === 413
-            ? 'The file you uploaded is too large.'
+            ? 'The file or data you sent is too large. Please use a smaller file.'
+            : response.status === 502 || response.status === 503
+            ? 'The server is restarting or temporarily unavailable. Please wait a minute and try again.'
+            : response.status === 504 || response.status === 408
+            ? 'The server took too long to respond. Please try again.'
+            : response.status === 429
+            ? 'Too many requests. Please wait a moment and try again.'
+            : response.status === 404
+            ? 'The requested page or action was not found. Please refresh the page.'
             : response.status >= 500
-            ? 'Server error. Please try again in a moment.'
-            : `Request failed (${response.status}). Please try again.`
+            ? 'The server had a problem completing your request. Please try again in a moment.'
+            : `The request could not be completed (error ${response.status}). Please try again.`
         );
         error.status = response.status;
         error.response = text.slice(0, 500);
@@ -138,7 +152,7 @@ class ApiService {
         }
         if (response.status === 403) {
           const message = formatApiErrorMessage(data) || '';
-          if (message.toLowerCase().includes('account is not active')) {
+          if (/account is (not active|deactivated)/i.test(message)) {
             this._forceLoginRedirect();
           }
         }
@@ -152,6 +166,18 @@ class ApiService {
       return data;
     } catch (error) {
       console.error('API Error:', error);
+      // fetch() rejects with a bare TypeError when the network is down / server unreachable / blocked
+      if (error instanceof TypeError && error.status === undefined) {
+        const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+        const friendly = new Error(
+          offline
+            ? 'You are offline. Please check your internet connection and try again.'
+            : 'Cannot reach the server. Please check your internet connection, or try again in a minute.'
+        );
+        friendly.status = 0;
+        friendly.isNetworkError = true;
+        throw friendly;
+      }
       throw error;
     }
   }

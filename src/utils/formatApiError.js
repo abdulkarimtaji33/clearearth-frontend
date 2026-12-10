@@ -1,7 +1,7 @@
 /**
  * Turn API error payloads into plain-language messages for end users.
  */
-export function formatApiErrorMessage(data, fallback = 'Something went wrong. Please try again.') {
+export function formatApiErrorMessage(data, fallback = 'The request could not be completed. Please try again.') {
   if (!data) return fallback;
 
   const humanize = (msg) => {

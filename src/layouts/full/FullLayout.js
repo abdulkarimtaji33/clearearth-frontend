@@ -12,6 +12,7 @@ import LoadingBar from '../../LoadingBar';
 import RealtimeNotificationToast from '../../components/notifications/RealtimeNotificationToast';
 import ImpersonationBanner from '../../components/shared/ImpersonationBanner';
 import ScrollToError from '../../components/shared/ScrollToError';
+import NewVersionBanner from '../../components/shared/NewVersionBanner';
 
 
 const MainWrapper = styled('div')(() => ({
@@ -87,6 +88,7 @@ const FullLayout = () => {
             {/* ------------------------------------------- */}
           </Container>
           <Customizer />
+          <NewVersionBanner />
         </PageWrapper>
       </MainWrapper>
     </>

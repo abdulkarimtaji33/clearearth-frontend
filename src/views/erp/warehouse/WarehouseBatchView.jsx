@@ -11,6 +11,7 @@ import apiService from '../../../services/api';
 import { useAuth } from '../../../context/AuthContext';
 import { STATUS_COLOR, TagChip, TAG_GROUP_LABELS } from './WarehouseTracking';
 import StorageFacilitySelect from '../../../components/erp/StorageFacilitySelect';
+import BatchAssetsCard from '../assets/BatchAssetsCard';
 
 const when = (v) => (v ? new Date(v).toLocaleString() : '—');
 const nameOf = (u) => [u?.first_name, u?.last_name].filter(Boolean).join(' ') || 'System';
@@ -126,6 +127,7 @@ const WarehouseBatchView = () => {
 
         <Grid container spacing={2.5}>
           <Grid size={{ xs: 12, md: 8 }}>
+            <BatchAssetsCard batchId={id} version={`${b.status}-${b.quantity}-${b.allocated_quantity}`} />
             <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 3, mb: 2.5 }}>
               <Grid container spacing={2}>
                 {[

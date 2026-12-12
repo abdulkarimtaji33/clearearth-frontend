@@ -3,7 +3,7 @@ import { uniqueId } from 'lodash';
 import {
   IconAddressBook,
   IconPackage,
-  IconBoxSeam,
+  IconBoxSeam, IconDeviceLaptop,
   IconBriefcase,
   IconFileText,
   IconReceipt,
@@ -141,6 +141,7 @@ const ErpMenuItems = [
   item('GRN', '/erp/grn', IconPackage, { permission: 'grn.read' }),
   item('Outbound', '/erp/outbound', IconTruckDelivery, { permission: 'outbound.read' }),
   item('Inventory (Material Tracking)', '/erp/warehouse', IconBoxSeam, { anyOf: ['warehouse.read', 'grn.read'] }),
+  item('Assets', '/erp/assets', IconDeviceLaptop, { permission: 'assets.read' }),
   item('Work Orders', '/erp/work-orders', IconHammer, { permission: 'operations.read' }),
   item('Pickup Report', '/erp/pickup-report', IconClipboardCheck, { permission: 'operations.read' }),
 

@@ -6,12 +6,27 @@ import { setBaseCurrency } from '../utils/currency';
 
 export const AuthContext = createContext(undefined);
 
+/** Last successful /auth/me answer, so a server error on reload does not look like being signed out. */
+const SESSION_KEY = 'sessionUser';
+const savedSession = () => {
+  try { return JSON.parse(localStorage.getItem(SESSION_KEY)); } catch { return null; }
+};
+
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [tenant, setTenant] = useState(null);
   const [permissions, setPermissions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+
+  const applySession = useCallback((data) => {
+    const userPayload = data.user || data;
+    setUser(userPayload);
+    setTenant(data.tenant ?? userPayload.tenant);
+    setBaseCurrency((data.tenant ?? userPayload.tenant)?.baseCurrency);
+    setPermissions(collectPermissionsFromUserPayload(data));
+    setIsAuthenticated(true);
+  }, []);
 
   const loadUser = useCallback(async () => {
     try {
@@ -24,12 +39,8 @@ export const AuthProvider = ({ children }) => {
       const response = await apiService.getCurrentUser();
       if (response.success && response.data) {
         const data = response.data;
-        const userPayload = data.user || data;
-        setUser(userPayload);
-        setTenant(data.tenant ?? userPayload.tenant);
-        setBaseCurrency((data.tenant ?? userPayload.tenant)?.baseCurrency);
-        setPermissions(collectPermissionsFromUserPayload(data));
-        setIsAuthenticated(true);
+        applySession(data);
+        try { localStorage.setItem(SESSION_KEY, JSON.stringify(data)); } catch { /* storage full or blocked */ }
         // Cache tenant logo so Logo.js can read it without an extra API call
         const logo = response.data.tenant?.logo;
         if (logo) {
@@ -45,11 +56,15 @@ export const AuthProvider = ({ children }) => {
         setUser(null);
         setTenant(null);
         setPermissions([]);
+      } else {
+        // Server or network trouble is not a sign out: stay in, and let each page show its own error.
+        const saved = savedSession();
+        if (saved) applySession(saved);
       }
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [applySession]);
 
   useEffect(() => {
     loadUser();

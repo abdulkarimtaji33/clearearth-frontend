@@ -34,6 +34,7 @@ class ApiService {
   }
 
   clearTokens() {
+    localStorage.removeItem('sessionUser');
     localStorage.removeItem('accessToken');
     localStorage.removeItem('refreshToken');
   }

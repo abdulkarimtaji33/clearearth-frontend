@@ -7,9 +7,12 @@ import { CustomizerContextProvider } from './context/CustomizerContext';
 import { AuthProvider } from './context/AuthContext';
 import { installGlobalChunkReloadHandlers } from './utils/chunkReload';
 import { SocketProvider } from './context/SocketContext';
+import apiService from './services/api';
+import { installSiteDownScreen } from './utils/siteDown';
 import AccessLiveRefresh from './components/auth/AccessLiveRefresh';
 
 installGlobalChunkReloadHandlers();
+installSiteDownScreen(apiService.baseURL);
 
 async function deferRender() {
   const { worker } = await import("./api/mocks/browser");

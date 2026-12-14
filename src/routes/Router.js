@@ -5,6 +5,7 @@ import Loadable, { lazyWithChunkReload } from '../layouts/full/shared/loadable/L
 import ChunkLoadErrorElement from '../components/ChunkLoadErrorElement';
 import RequireAdmin from '../components/auth/RequireAdmin';
 import RequirePermission from '../components/auth/RequirePermission';
+import GuestOnly from '../components/auth/GuestOnly';
 import RequireQuotationPoEditor from '../components/auth/RequireQuotationPoEditor';
 import RequireWorkOrderCreator from '../components/auth/RequireWorkOrderCreator';
 import RequireInvoiceGenerator from '../components/auth/RequireInvoiceGenerator';
@@ -333,7 +334,7 @@ const Router = createBrowserRouter([
     errorElement: <ChunkLoadErrorElement />,
     children: [
       { path: '404', element: <Error /> },
-      { path: '/auth/login', element: <Login /> },
+      { path: '/auth/login', element: <GuestOnly><Login /></GuestOnly> },
       { path: '/auth/login2', element: <Login2 /> },
       { path: '/auth/register', element: <Register /> },
       { path: '/auth/register2', element: <Register2 /> },

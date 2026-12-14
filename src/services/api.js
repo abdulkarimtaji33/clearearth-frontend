@@ -242,9 +242,13 @@ class ApiService {
   async logout() {
     try {
       await this.post('/auth/logout');
-    } finally {
+    } catch (error) {
+      // While the server answers "Internal server error" no action works, signing out included.
+      if (error.status === 500 && error.message === 'Internal server error') throw error;
       this.clearTokens();
+      throw error;
     }
+    this.clearTokens();
   }
 
   async getCurrentUser() {

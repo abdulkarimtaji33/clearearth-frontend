@@ -18,6 +18,8 @@ export const AuthProvider = ({ children }) => {
   const [permissions, setPermissions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  // Set when a signed-in browser cannot load its user because the server is failing.
+  const [serverError, setServerError] = useState('');
 
   const applySession = useCallback((data) => {
     const userPayload = data.user || data;
@@ -40,6 +42,7 @@ export const AuthProvider = ({ children }) => {
       if (response.success && response.data) {
         const data = response.data;
         applySession(data);
+        setServerError('');
         try { localStorage.setItem(SESSION_KEY, JSON.stringify(data)); } catch { /* storage full or blocked */ }
         // Cache tenant logo so Logo.js can read it without an extra API call
         const logo = response.data.tenant?.logo;
@@ -60,6 +63,7 @@ export const AuthProvider = ({ children }) => {
         // Server or network trouble is not a sign out: stay in, and let each page show its own error.
         const saved = savedSession();
         if (saved) applySession(saved);
+        else setServerError(error?.message || 'Internal server error');
       }
     } finally {
       setLoading(false);
@@ -113,12 +117,12 @@ export const AuthProvider = ({ children }) => {
       await apiService.logout();
     } catch (error) {
       console.error('Logout error:', error);
-    } finally {
-      setUser(null);
-      setTenant(null);
-      setPermissions([]);
-      setIsAuthenticated(false);
+      if (apiService.getAuthToken()) return; // the server refused it: still signed in
     }
+    setUser(null);
+    setTenant(null);
+    setPermissions([]);
+    setIsAuthenticated(false);
   };
 
   const effectivePermissions = useCallback(() => {
@@ -162,6 +166,7 @@ export const AuthProvider = ({ children }) => {
     permissions,
     loading,
     isAuthenticated,
+    serverError,
     login,
     register,
     logout,

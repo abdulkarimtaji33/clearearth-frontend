@@ -1,9 +1,9 @@
 import { Navigate } from 'react-router';
 import { useAuth } from '../../context/AuthContext';
-import { CircularProgress, Box } from '@mui/material';
+import { CircularProgress, Box, Alert } from '@mui/material';
 
 const ProtectedRoute = ({ children }) => {
-  const { isAuthenticated, loading } = useAuth();
+  const { isAuthenticated, loading, serverError } = useAuth();
 
   if (loading) {
     return (
@@ -11,6 +11,11 @@ const ProtectedRoute = ({ children }) => {
         <CircularProgress />
       </Box>
     );
+  }
+
+  // Not signed out: the server just cannot answer, so say that instead of showing the sign-in form.
+  if (!isAuthenticated && serverError && localStorage.getItem('accessToken')) {
+    return <Box p={3}><Alert severity="error">{serverError}</Alert></Box>;
   }
 
   if (!isAuthenticated) {

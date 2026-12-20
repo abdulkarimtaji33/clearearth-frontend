@@ -4,7 +4,8 @@ import {
   FormControlLabel, InputAdornment, IconButton, Alert, Divider,
 } from '@mui/material';
 import { alpha, keyframes } from '@mui/material/styles';
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useLocation } from 'react-router';
+import { safeNext } from '../../../utils/returnTo';
 import { Formik } from 'formik';
 import * as Yup from 'yup';
 import {
@@ -53,6 +54,7 @@ const FEATURES = [
 const Login = () => {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [loginError, setLoginError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
@@ -60,7 +62,7 @@ const Login = () => {
     try {
       setLoginError('');
       await login({ email: values.email, password: values.password });
-      navigate('/');
+      navigate(safeNext(location.search) || '/');
     } catch (err) {
       setLoginError(err.message || 'Invalid email or password.');
     } finally {

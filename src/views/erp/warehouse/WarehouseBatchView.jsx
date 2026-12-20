@@ -58,7 +58,7 @@ const WarehouseBatchView = () => {
   useEffect(() => {
     let url = '';
     let alive = true;
-    fetch(`${apiService.baseURL}/warehouse/batches/${id}/qr`, { headers: { Authorization: `Bearer ${apiService.getAuthToken()}` } })
+    fetch(`${apiService.baseURL}/warehouse/batches/${id}/qr?base=${encodeURIComponent(window.location.origin)}`, { headers: { Authorization: `Bearer ${apiService.getAuthToken()}` } })
       .then((r) => (r.ok ? r.blob() : null))
       .then((blob) => { if (blob && alive) { url = URL.createObjectURL(blob); setQrUrl(url); } })
       .catch(() => {});
@@ -225,7 +225,7 @@ const WarehouseBatchView = () => {
               <Typography variant="subtitle2" fontWeight={800} mb={1.5}>Label</Typography>
               {qrUrl ? <img src={qrUrl} alt={`QR ${b.batch_code}`} style={{ width: 200, height: 200 }} /> : <CircularProgress size={26} />}
               <Typography fontWeight={800} sx={{ fontFamily: 'monospace', mt: 1 }}>{b.batch_code}</Typography>
-              <Typography variant="caption" color="text.secondary" display="block" mb={1.5}>Scan this code on the Inventory (Material Tracking) screen to open the batch.</Typography>
+              <Typography variant="caption" color="text.secondary" display="block" mb={1.5}>Scan with your phone camera to open this batch.</Typography>
               <Button variant="outlined" size="small" startIcon={<IconPrinter size={16} />} onClick={printLabel} disabled={!qrUrl} sx={{ borderRadius: 2 }}>Print label</Button>
             </Paper>
           </Grid>

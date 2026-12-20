@@ -12,7 +12,8 @@ import {
   InputAdornment,
   IconButton,
 } from '@mui/material';
-import { Link, useNavigate } from 'react-router';
+import { Link, useNavigate, useLocation } from 'react-router';
+import { safeNext } from '../../../utils/returnTo';
 import { Formik } from 'formik';
 import * as Yup from 'yup';
 import { styled, alpha } from '@mui/material/styles';
@@ -115,6 +116,7 @@ const GlassCheckbox = styled(Checkbox)(({ theme }) => ({
 const AuthLogin = ({ title, subtitle, subtext }) => {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const [error, setError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
 
@@ -125,7 +127,7 @@ const AuthLogin = ({ title, subtitle, subtext }) => {
         email: values.email,
         password: values.password,
       });
-      navigate('/');
+      navigate(safeNext(location.search) || '/');
     } catch (err) {
       setError(err.message || 'Login failed. Please check your credentials.');
     } finally {

@@ -165,7 +165,7 @@ const AssetForm = ({ open, onClose, onSaved, batchId, batch, asset = null }) => 
             <Grid container spacing={2}>
               <Grid size={{ xs: 12, sm: 6 }}>
                 <TextField
-                  fullWidth autoFocus inputRef={serialRef} label="Serial number" placeholder="Type or scan" value={form.serialNumber}
+                  fullWidth autoFocus inputRef={serialRef} label="Serial number" placeholder="Type the serial number" value={form.serialNumber}
                   onChange={(e) => set('serialNumber', e.target.value)} onBlur={checkSerial} onKeyDown={serialEnter} disabled={locked}
                   helperText={duplicate ? `Already recorded on ${duplicate}. Check it before saving.` : ''}
                   FormHelperTextProps={{ sx: { color: 'warning.main', fontWeight: 700 } }}

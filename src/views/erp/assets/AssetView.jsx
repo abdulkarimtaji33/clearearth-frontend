@@ -52,7 +52,7 @@ const AssetView = () => {
   useEffect(() => {
     let url = '';
     let alive = true;
-    fetch(`${apiService.baseURL}/assets/${id}/qr`, { headers: { Authorization: `Bearer ${apiService.getAuthToken()}` } })
+    fetch(`${apiService.baseURL}/assets/${id}/qr?base=${encodeURIComponent(window.location.origin)}`, { headers: { Authorization: `Bearer ${apiService.getAuthToken()}` } })
       .then((r) => (r.ok ? r.blob() : null))
       .then((blob) => { if (blob && alive) { url = URL.createObjectURL(blob); setQrUrl(url); } })
       .catch(() => {});

@@ -1,9 +1,11 @@
-import { Navigate } from 'react-router';
+import { Navigate, useLocation } from 'react-router';
 import { useAuth } from '../../context/AuthContext';
+import { loginUrlFor } from '../../utils/returnTo';
 import { CircularProgress, Box, Alert } from '@mui/material';
 
 const ProtectedRoute = ({ children }) => {
   const { isAuthenticated, loading, serverError } = useAuth();
+  const location = useLocation();
 
   if (loading) {
     return (
@@ -19,7 +21,7 @@ const ProtectedRoute = ({ children }) => {
   }
 
   if (!isAuthenticated) {
-    return <Navigate to="/auth/login" replace />;
+    return <Navigate to={loginUrlFor(location)} replace />;
   }
 
   return children;

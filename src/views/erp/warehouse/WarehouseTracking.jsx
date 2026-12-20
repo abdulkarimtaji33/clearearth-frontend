@@ -5,7 +5,7 @@ import {
 } from '@mui/material';
 import { alpha, useTheme } from '@mui/material/styles';
 import {
-  IconSearch, IconQrcode, IconBoxSeam, IconClockHour4, IconLock, IconTruckLoading, IconChevronRight, IconChevronDown, IconCornerDownRight, IconArrowsMaximize, IconArrowsMinimize, IconPackage, IconBriefcase,
+  IconSearch, IconBoxSeam, IconClockHour4, IconLock, IconTruckLoading, IconChevronRight, IconChevronDown, IconCornerDownRight, IconArrowsMaximize, IconArrowsMinimize, IconPackage, IconBriefcase,
 } from '@tabler/icons-react';
 import { useNavigate, useSearchParams } from 'react-router';
 import PageContainer from '../../../components/container/PageContainer';
@@ -254,8 +254,6 @@ const WarehouseTracking = () => {
   const [meta, setMeta] = useState({ statuses: {}, categories: {} });
   const [expanded, setExpanded] = useState(() => new Set());
   const [summary, setSummary] = useState(null);
-  const [scanCode, setScanCode] = useState('');
-  const [scanError, setScanError] = useState('');
 
   useEffect(() => {
     apiService.getMaterialTypes().then((r) => setMaterialTypes(Array.isArray(r?.data) ? r.data : [])).catch(() => {});
@@ -321,17 +319,6 @@ const WarehouseTracking = () => {
     setGrnFilter(null); setSearch(''); setCustomer(''); setLocation(''); setMaterialTypeId(''); setStatus(''); setCondition(''); setTagId(''); setBlocked(''); setDateFrom(''); setDateTo(''); setPage(0);
   };
 
-  const doScan = async (e) => {
-    e.preventDefault();
-    setScanError('');
-    try {
-      const res = await apiService.get('/warehouse/scan', { code: scanCode.trim() });
-      if (res?.data?.id) navigate(`/erp/warehouse/batch/${res.data.id}`);
-    } catch (err) {
-      setScanError(err.message || 'No material found for this code');
-    }
-  };
-
   const reset = (fn) => (e) => { fn(e.target.value); setPage(0); };
   const resetV = (fn) => (v) => { fn(v); setPage(0); };
 
@@ -347,16 +334,7 @@ const WarehouseTracking = () => {
             <Typography variant="body2" color="text.secondary">Every received lot: tags, location, segregation and history</Typography>
           </Box>
         </Stack>
-        <Box component="form" onSubmit={doScan} sx={{ display: 'flex', gap: 1 }}>
-          <TextField
-            size="small" placeholder="Scan or type a batch code" value={scanCode} onChange={(e) => setScanCode(e.target.value)}
-            InputProps={{ startAdornment: <InputAdornment position="start"><IconQrcode size={18} /></InputAdornment> }}
-            sx={{ width: 260 }} autoFocus
-          />
-          <Button type="submit" variant="contained" disabled={!scanCode.trim()} sx={{ borderRadius: 2 }}>Open</Button>
-        </Box>
       </Stack>
-      {scanError && <Alert severity="warning" sx={{ mb: 2, borderRadius: 2 }} onClose={() => setScanError('')}>{scanError}</Alert>}
 
       {summary && (
         <Grid container spacing={2} mb={2.5}>

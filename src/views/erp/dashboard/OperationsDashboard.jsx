@@ -128,7 +128,6 @@ const OperationsDashboard = ({ data }) => {
         ))}
       </Grid>
 
-      <InventoryPanel />
 
       <Box mb={3.5}>
         <ActionableList title="Needs Action" items={data.actionables} />
@@ -273,6 +272,9 @@ const OperationsDashboard = ({ data }) => {
           </Stack>
         </Paper>
       )}
+
+      {/* Inventory comes last */}
+      <InventoryPanel />
     </Box>
   );
 };

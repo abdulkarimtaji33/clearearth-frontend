@@ -4,6 +4,7 @@ import { alpha, useTheme } from '@mui/material/styles';
 import { IconBoxSeam, IconClockHour4, IconLock, IconTruckLoading, IconArrowRight, IconMapPin, IconPackages } from '@tabler/icons-react';
 import { useNavigate } from 'react-router';
 import apiService from '../../../services/api';
+import { InventoryDashboardContent } from '../warehouse/InventoryDashboard';
 
 const FINAL = ['sold', 'transferred', 'disposed', 'destroyed'];
 const STATUS_HUE = {
@@ -122,6 +123,9 @@ const InventoryPanel = () => {
             </Grid>
           </>
         )}
+      </Box>
+      <Box sx={{ px: 2.5, pb: 2.5, pt: 2.5, borderTop: '1px solid', borderColor: 'divider' }}>
+        <InventoryDashboardContent />
       </Box>
     </Paper>
   );

@@ -76,7 +76,8 @@ const BarList = ({ rows, unit, valueLabel, color, empty = 'Nothing to show for t
   );
 };
 
-const InventoryDashboard = () => {
+/** The dashboard itself, used on its own page and inside the Operations dashboard. */
+export const InventoryDashboardContent = () => {
   const theme = useTheme();
   const navigate = useNavigate();
   const [days, setDays] = useState(90);
@@ -117,20 +118,7 @@ const InventoryDashboard = () => {
   const days2 = (v) => (v == null ? '—' : `${fmt(v, 1)} days`);
 
   return (
-    <PageContainer title="Inventory dashboard" description="Stock, movement, ageing and sales overview">
-      <Stack direction="row" justifyContent="space-between" alignItems="center" mb={3} flexWrap="wrap" gap={2}>
-        <Stack direction="row" spacing={2} alignItems="center">
-          <Box sx={{ width: 46, height: 46, borderRadius: 2.5, bgcolor: alpha(theme.palette.primary.main, 0.1), display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <IconChartBar size={24} color={theme.palette.primary.main} />
-          </Box>
-          <Box>
-            <Typography variant="h4" fontWeight={800}>Inventory dashboard</Typography>
-            <Typography variant="body2" color="text.secondary">Stock on hand, inbound and outbound, ageing and sales</Typography>
-          </Box>
-        </Stack>
-        <Button startIcon={<IconArrowLeft size={18} />} onClick={() => navigate('/erp/warehouse')}>Back to inventory</Button>
-      </Stack>
-
+    <>
       <Stack direction="row" spacing={3} alignItems="center" flexWrap="wrap" useFlexGap mb={2.5}>
         <Stack direction="row" spacing={1} alignItems="center">
           <Typography variant="caption" fontWeight={700} color="text.secondary">PERIOD</Typography>
@@ -262,6 +250,28 @@ const InventoryDashboard = () => {
           </Section>
         </Box>
       )}
+    </>
+  );
+};
+
+const InventoryDashboard = () => {
+  const theme = useTheme();
+  const navigate = useNavigate();
+  return (
+    <PageContainer title="Inventory dashboard" description="Stock, movement, ageing and sales overview">
+      <Stack direction="row" justifyContent="space-between" alignItems="center" mb={3} flexWrap="wrap" gap={2}>
+        <Stack direction="row" spacing={2} alignItems="center">
+          <Box sx={{ width: 46, height: 46, borderRadius: 2.5, bgcolor: alpha(theme.palette.primary.main, 0.1), display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <IconChartBar size={24} color={theme.palette.primary.main} />
+          </Box>
+          <Box>
+            <Typography variant="h4" fontWeight={800}>Inventory dashboard</Typography>
+            <Typography variant="body2" color="text.secondary">Stock on hand, inbound and outbound, ageing and sales</Typography>
+          </Box>
+        </Stack>
+        <Button startIcon={<IconArrowLeft size={18} />} onClick={() => navigate('/erp/warehouse')}>Back to inventory</Button>
+      </Stack>
+      <InventoryDashboardContent />
     </PageContainer>
   );
 };

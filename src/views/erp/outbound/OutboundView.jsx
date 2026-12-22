@@ -9,7 +9,6 @@ import {
 } from '@tabler/icons-react';
 import { useNavigate, useParams } from 'react-router';
 import PageContainer from '../../../components/container/PageContainer';
-import PickupDatePanel from '../../../components/erp/PickupDatePanel';
 import apiService from '../../../services/api';
 import { useAuth } from '../../../context/AuthContext';
 import { OUTBOUND_STATUS, OUTBOUND_TYPE } from './OutboundList';
@@ -29,7 +28,6 @@ const OutboundView = () => {
   const theme = useTheme();
   const { hasPermission } = useAuth();
   const canUpdate = hasPermission('outbound.update');
-  const canSchedule = hasPermission('outbound.schedule');
 
   const [ob, setOb] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -71,6 +69,8 @@ const OutboundView = () => {
     setPicked({});
     setPickedAssets({});
     setPicking(false);
+    setReqDate(o.confirmed_delivery_date ? String(o.confirmed_delivery_date).slice(0, 10) : '');
+    setReqNote(o.delivery_notes || '');
   };
 
   const load = async () => {
@@ -194,29 +194,25 @@ const OutboundView = () => {
       {error && <Alert severity="error" sx={{ mb: 2, borderRadius: 2 }} onClose={() => setError('')}>{error}</Alert>}
       {notice && <Alert severity="success" sx={{ mb: 2, borderRadius: 2 }} onClose={() => setNotice('')}>{notice}</Alert>}
 
-      {/* Delivery date: sales request it, operations confirm or ask for another date */}
-      {ob.requested_delivery_date ? (
-        <PickupDatePanel
-          label="Delivery"
-          entity={deliveryEntity}
-          isOperations={canUpdate}
-          isPreparer={canSchedule}
-          loading={busy}
-          onConfirm={() => run(() => apiService.confirmOutboundDelivery(id))}
-          onRequestReschedule={(note) => run(() => apiService.requestOutboundReschedule(id, note))}
-          onReschedule={(date) => run(() => apiService.requestOutboundDelivery(id, { date, notes: ob.delivery_notes || '' }))}
-        />
-      ) : canSchedule ? (
+      {/* Delivery date: operations simply choose it */}
+      {(canUpdate || ob.confirmed_delivery_date) && (
         <Paper variant="outlined" sx={{ p: 2.5, mb: 2.5, borderRadius: 3 }}>
-          <Typography variant="subtitle2" fontWeight={800} mb={0.5}>Request a delivery date</Typography>
-          <Typography variant="body2" color="text.secondary" mb={1.5}>Tell operations when the customer needs this delivered, the same way you schedule a pickup. Operations confirm it or ask for another date.</Typography>
-          <Stack direction="row" spacing={1.5} flexWrap="wrap" alignItems="flex-start" useFlexGap>
-            <TextField size="small" type="date" label="Delivery date" value={reqDate} onChange={(e) => setReqDate(e.target.value)} InputLabelProps={{ shrink: true }} />
-            <TextField size="small" label="Note for operations (optional)" value={reqNote} onChange={(e) => setReqNote(e.target.value)} sx={{ minWidth: 320 }} />
-            <Button variant="contained" disabled={!reqDate || busy} onClick={() => run(() => apiService.requestOutboundDelivery(id, { date: reqDate, notes: reqNote }))}>Request delivery</Button>
+          <Stack direction="row" spacing={1} alignItems="center" mb={0.5}>
+            <Typography variant="subtitle2" fontWeight={800}>Delivery date</Typography>
+            {ob.confirmed_delivery_date && <Chip size="small" color="success" label={`Set for ${String(ob.confirmed_delivery_date).slice(0, 10)}`} sx={{ fontWeight: 700 }} />}
           </Stack>
+          {canUpdate ? (
+            <>
+              <Typography variant="body2" color="text.secondary" mb={1.5}>Choose the day this goes out to the customer. It is saved straight away.</Typography>
+              <Stack direction="row" spacing={1.5} flexWrap="wrap" alignItems="flex-start" useFlexGap>
+                <TextField size="small" type="date" label="Delivery date" value={reqDate} onChange={(e) => setReqDate(e.target.value)} InputLabelProps={{ shrink: true }} />
+                <TextField size="small" label="Note (optional)" value={reqNote} onChange={(e) => setReqNote(e.target.value)} sx={{ minWidth: 320 }} />
+                <Button variant="contained" disabled={!reqDate || busy} onClick={() => run(() => apiService.setOutboundDeliveryDate(id, { date: reqDate, notes: reqNote }))}>Save date</Button>
+              </Stack>
+            </>
+          ) : (ob.delivery_notes && <Typography variant="body2" color="text.secondary">{ob.delivery_notes}</Typography>)}
         </Paper>
-      ) : null}
+      )}
 
       <Paper variant="outlined" sx={{ borderRadius: 3, overflow: 'hidden', mb: 2.5 }}>
         <Box sx={{ px: 2.5, py: 1.75, borderBottom: '1px solid', borderColor: 'divider', bgcolor: 'action.hover' }}>

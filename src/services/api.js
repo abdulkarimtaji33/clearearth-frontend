@@ -1414,6 +1414,10 @@ class ApiService {
     return this.post(`/outbound/${id}/delivery-request`, data);
   }
 
+  async setOutboundDeliveryDate(id, data) {
+    return this.post(`/outbound/${id}/delivery-date`, data);
+  }
+
   async confirmOutboundDelivery(id) {
     return this.post(`/outbound/${id}/confirm-delivery`);
   }

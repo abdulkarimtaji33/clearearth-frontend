@@ -58,7 +58,10 @@ const InventoryPanel = () => {
           <Typography variant="subtitle1" fontWeight={800}>Inventory</Typography>
           {s && <Chip size="small" label={`${s.inStock} in stock`} color="primary" sx={{ fontWeight: 700, height: 22 }} />}
         </Stack>
-        <Button size="small" endIcon={<IconArrowRight size={14} />} onClick={open} sx={{ borderRadius: 2 }}>Material tracking</Button>
+        <Stack direction="row" spacing={1}>
+          <Button size="small" variant="contained" onClick={() => navigate('/erp/warehouse/dashboard')} sx={{ borderRadius: 2 }}>Full inventory dashboard</Button>
+          <Button size="small" endIcon={<IconArrowRight size={14} />} onClick={open} sx={{ borderRadius: 2 }}>Material tracking</Button>
+        </Stack>
       </Stack>
       <Box sx={{ p: 2.5 }}>
         {s === undefined ? (

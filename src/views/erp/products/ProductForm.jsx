@@ -158,7 +158,7 @@ const ProductForm = () => {
               {isEdit ? 'Edit Product/Service' : 'Add New Product/Service'}
             </Typography>
             <Typography variant="body2" color="text.secondary" mt={0.5}>
-              {isEdit ? 'Update product/service information' : 'Create a new product or service'}
+              {isEdit ? `Item code ${id} · Update product/service information` : 'Create a new product or service. The item code is assigned automatically when you save.'}
             </Typography>
           </Box>
         </Stack>

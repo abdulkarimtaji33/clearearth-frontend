@@ -9,7 +9,8 @@ import PageContainer from '../../../components/container/PageContainer';
 import apiService from '../../../services/api';
 import { useAuth } from '../../../context/AuthContext';
 import AssetForm from './AssetForm';
-import { ASSET_STATUS, GradeChip, StatusChip } from './assetShared';
+import SellAssetDialog from './SellAssetDialog';
+import { ASSET_STATUS, GradeChip, NOT_FOR_SALE, StatusChip } from './assetShared';
 
 const when = (v) => (v ? new Date(v).toLocaleString() : '—');
 const nameOf = (u) => [u?.first_name, u?.last_name].filter(Boolean).join(' ') || 'System';
@@ -26,6 +27,8 @@ const AssetView = () => {
   const navigate = useNavigate();
   const { hasPermission } = useAuth();
   const canEdit = hasPermission('assets.update');
+  const canSell = hasPermission('outbound.update');
+  const [selling, setSelling] = useState(false);
   const [a, setA] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -118,9 +121,14 @@ const AssetView = () => {
               <Button variant="outlined" endIcon={<IconChevronDown size={16} />} onClick={(e) => setMenu(e.currentTarget)} sx={{ borderRadius: 2 }}>Change status</Button>
               <Button variant="contained" startIcon={<IconPencil size={16} />} onClick={() => setEditing(true)} sx={{ borderRadius: 2 }}>Edit</Button>
               <Menu anchorEl={menu} open={Boolean(menu)} onClose={() => setMenu(null)}>
-                {Object.entries(ASSET_STATUS).filter(([key]) => key !== a.status).map(([key, s]) => (
-                  <MenuItem key={key} onClick={() => { setMenu(null); run(() => apiService.post(`/assets/${id}/status`, { status: key })); }}>Mark as {s.label.toLowerCase()}</MenuItem>
-                ))}
+                {Object.entries(ASSET_STATUS).filter(([key]) => key !== a.status && (key !== 'sold' || canSell)).map(([key, s]) => {
+                  const blocked = key === 'sold' && (!a.condition_grade || NOT_FOR_SALE.includes(a.condition_grade));
+                  return (
+                    <MenuItem key={key} disabled={blocked} onClick={() => { setMenu(null); if (key === 'sold') setSelling(true); else run(() => apiService.post(`/assets/${id}/status`, { status: key })); }}>
+                      Mark as {s.label.toLowerCase()}{blocked ? (a.condition_grade ? ' (Grade D is not for sale)' : ' (set the grade first)') : ''}
+                    </MenuItem>
+                  );
+                })}
               </Menu>
             </Stack>
           )}
@@ -140,6 +148,18 @@ const AssetView = () => {
                 ))}
               </Grid>
             </Card>
+            {a.status === 'sold' && (
+              <Card title="Sale">
+                <Grid container spacing={2}>
+                  {[['Buyer', a.buyer?.company_name], ['Price', a.sale_price != null ? `${a.sale_currency || 'AED'} ${Number(a.sale_price).toLocaleString('en-US', { minimumFractionDigits: 2 })}` : null], ['Sold on', a.sold_at ? new Date(a.sold_at).toLocaleDateString() : null], ['Gatepass', a.outbound?.gatepass_number], ['Outbound', a.outbound?.outbound_number]].map(([k, v]) => (
+                    <Grid key={k} size={{ xs: 6, sm: 3 }}>
+                      <Typography variant="caption" color="text.secondary" fontWeight={700} sx={{ textTransform: 'uppercase', letterSpacing: 0.4 }}>{k}</Typography>
+                      <Typography variant="body2" fontWeight={700}>{v || '—'}</Typography>
+                    </Grid>
+                  ))}
+                </Grid>
+              </Card>
+            )}
             <Card title="Configuration">
               {a.specs?.length ? (
                 <Table size="small">
@@ -196,6 +216,7 @@ const AssetView = () => {
         </Grid>
       </Box>
 
+      <SellAssetDialog open={selling} asset={a} onClose={() => setSelling(false)} onSold={(next) => { setA(next); setSelling(false); }} />
       <AssetForm open={editing} asset={a} onClose={() => setEditing(false)} onSaved={setA} />
       <Dialog open={Boolean(zoom)} onClose={() => setZoom('')} maxWidth="lg">
         <Box component="img" src={zoom} alt="" sx={{ maxWidth: '100%', maxHeight: '85vh', display: 'block' }} />

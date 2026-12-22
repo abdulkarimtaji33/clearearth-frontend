@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   Alert, Box, Chip, CircularProgress, InputAdornment, Link, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead,
-  TablePagination, TableRow, TextField, Typography,
+  TablePagination, TableRow, TextField, Typography, Tab, Tabs,
 } from '@mui/material';
 import { alpha, useTheme } from '@mui/material/styles';
 import { IconSearch } from '@tabler/icons-react';
@@ -10,6 +10,7 @@ import PageContainer from '../../../components/container/PageContainer';
 import FilterPanel, { FilterGroup } from '../../../components/erp/FilterPanel';
 import FilterSelect from '../../../components/erp/FilterSelect';
 import apiService from '../../../services/api';
+import AssetSalesReport from './AssetSalesReport';
 import { ASSET_STATUS, GRADES, GradeChip, StatusChip } from './assetShared';
 
 const HEAD = ['Asset', 'Make / model', 'Serial', 'Configuration', 'Grade', 'Status', 'Source'];
@@ -28,6 +29,7 @@ const AssetList = () => {
   const [grade, setGrade] = useState('');
   const [materialTypeId, setMaterialTypeId] = useState('');
   const [materialTypes, setMaterialTypes] = useState([]);
+  const [tab, setTab] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -87,6 +89,13 @@ const AssetList = () => {
           <Typography variant="body2" color="text.secondary">Single units recorded from material tracking, each with its own details, photos and history.</Typography>
         </Box>
 
+        <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ mb: 2.5, borderBottom: 1, borderColor: 'divider' }}>
+          <Tab label="All assets" sx={{ textTransform: 'none', fontWeight: 700 }} />
+          <Tab label="Sales report" sx={{ textTransform: 'none', fontWeight: 700 }} />
+        </Tabs>
+        {tab === 1 && <AssetSalesReport />}
+
+        {tab === 0 && (<>
         <Box sx={{ display: 'grid', gap: 1.5, gridTemplateColumns: { xs: 'repeat(2, 1fr)', sm: 'repeat(5, 1fr)' }, mb: 2.5 }}>
           {tiles.map((t) => {
             const on = status === t.key;
@@ -174,6 +183,7 @@ const AssetList = () => {
             onPageChange={(_, p) => setPage(p)} onRowsPerPageChange={(e) => { setPageSize(Number(e.target.value)); setPage(0); }}
           />
         </Paper>
+        </>)}
       </Box>
     </PageContainer>
   );

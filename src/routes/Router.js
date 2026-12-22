@@ -106,6 +106,7 @@ const RegisterList = Loadable(lazyWithChunkReload(() => import('../views/erp/reg
 const PickupReport = Loadable(lazyWithChunkReload(() => import('../views/erp/operations/PickupReport')));
 const InventoryList = Loadable(lazyWithChunkReload(() => import('../views/erp/grn/InventoryList')));
 const WarehouseTracking = Loadable(lazyWithChunkReload(() => import('../views/erp/warehouse/WarehouseTracking')));
+const InventoryDashboard = Loadable(lazyWithChunkReload(() => import('../views/erp/warehouse/InventoryDashboard')));
 const WarehouseBatchView = Loadable(lazyWithChunkReload(() => import('../views/erp/warehouse/WarehouseBatchView')));
 const AssetList = Loadable(lazyWithChunkReload(() => import('../views/erp/assets/AssetList')));
 const AssetView = Loadable(lazyWithChunkReload(() => import('../views/erp/assets/AssetView')));
@@ -267,6 +268,7 @@ const Router = createBrowserRouter([
       { path: '/erp/pickup-report', element: <PickupReport /> },
       { path: '/erp/inventory', element: <InventoryList /> },
       { path: '/erp/warehouse', element: <WarehouseTracking /> },
+      { path: '/erp/warehouse/dashboard', element: <InventoryDashboard /> },
       { path: '/erp/warehouse/batch/:id', element: <WarehouseBatchView /> },
       { path: '/erp/assets', element: <RequirePermission permission="assets.read"><AssetList /></RequirePermission> },
       { path: '/erp/assets/:id', element: <RequirePermission permission="assets.read"><AssetView /></RequirePermission> },

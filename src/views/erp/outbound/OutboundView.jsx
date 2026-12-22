@@ -15,6 +15,8 @@ import { useAuth } from '../../../context/AuthContext';
 import { OUTBOUND_STATUS, OUTBOUND_TYPE } from './OutboundList';
 import BatchPicker from './BatchPicker';
 import GatepassTagsDialog from './GatepassTagsDialog';
+import AssetPicker from './AssetPicker';
+import AddCompanyDialog from '../../../components/erp/AddCompanyDialog';
 
 const fmt = (n) => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const EVENT_LABEL = {
@@ -38,6 +40,7 @@ const OutboundView = () => {
   const [tagsOpen, setTagsOpen] = useState(false);
   const [notice, setNotice] = useState('');
   const [companies, setCompanies] = useState([]);
+  const [addClientOpen, setAddClientOpen] = useState(false);
   const [suppliers, setSuppliers] = useState([]);
 
   const [type, setType] = useState('');
@@ -49,6 +52,7 @@ const OutboundView = () => {
   const [lines, setLines] = useState([]);
   const [picking, setPicking] = useState(false);
   const [picked, setPicked] = useState({});
+  const [pickedAssets, setPickedAssets] = useState({});
   const [reqDate, setReqDate] = useState('');
   const [reqNote, setReqNote] = useState('');
 
@@ -61,10 +65,11 @@ const OutboundView = () => {
     setPersonInCharge(o.person_in_charge || '');
     setDescription(o.description || '');
     setLines((o.items || []).map((i) => ({
-      batchId: i.warehouse_batch_id, batchCode: i.batch?.batch_code || null, grn: i.batch?.grn || null, deal: i.batch?.deal || null, client: i.batch?.customer_name || null, itemName: i.item_name || '', unitOfMeasure: i.unit_of_measure || '',
+      assetId: i.asset_id || null, batchId: i.warehouse_batch_id, batchCode: i.batch?.batch_code || null, grn: i.batch?.grn || null, deal: i.batch?.deal || null, client: i.batch?.customer_name || null, itemName: i.item_name || '', unitOfMeasure: i.unit_of_measure || '',
       quantity: String(Number(i.quantity ?? 0)), unitValue: i.unit_value != null ? String(i.unit_value) : '',
     })));
     setPicked({});
+    setPickedAssets({});
     setPicking(false);
   };
 
@@ -102,7 +107,7 @@ const OutboundView = () => {
         payload.outboundType = type || null;
         payload.companyId = isSale ? company?.id || null : null;
         payload.supplierId = type && !isSale ? supplier?.id || null : null;
-        payload.lines = lines.map((l) => ({ batchId: l.batchId, quantity: parseFloat(l.quantity), unitValue: l.unitValue === '' ? null : parseFloat(l.unitValue) }));
+        payload.lines = lines.map((l) => ({ batchId: l.batchId, assetId: l.assetId || undefined, quantity: l.assetId ? 1 : parseFloat(l.quantity), unitValue: l.unitValue === '' ? null : parseFloat(l.unitValue) }));
       }
       const res = await apiService.updateOutbound(id, payload);
       if (res.success) {
@@ -119,7 +124,15 @@ const OutboundView = () => {
         batchId: p.batch.id, batchCode: p.batch.batch_code, client: p.batch.customer_name, grn: p.batch.grn || null, deal: p.batch.deal || null, itemName: p.batch.item_name, unitOfMeasure: p.batch.unit_of_measure || '', quantity: String(p.quantity), unitValue: '',
       })),
     ]);
+    setLines((current) => [
+      ...current,
+      ...Object.values(pickedAssets).filter((p) => !current.some((l) => l.assetId === p.asset.id)).map((p) => ({
+        assetId: p.asset.id, batchId: p.asset.warehouse_batch_id, batchCode: p.asset.batch?.batch_code || null, grn: p.asset.grn || null, deal: null, client: p.asset.batch?.customer_name || null,
+        itemName: `${p.asset.item_name} · ${p.asset.asset_code}${p.asset.serial_number ? ` · SN ${p.asset.serial_number}` : ''}`, unitOfMeasure: 'unit', quantity: '1', unitValue: p.price,
+      })),
+    ]);
     setPicked({});
+    setPickedAssets({});
     setPicking(false);
   };
 
@@ -230,13 +243,21 @@ const OutboundView = () => {
           </Box>
 
           {type && (
+            <Box sx={{ position: 'relative' }}>
             <Autocomplete
-              sx={{ mb: 2 }} disabled={!editable} options={partyOptions} value={partyValue}
+              fullWidth sx={{ mb: 2 }} disabled={!editable} options={partyOptions} value={partyValue}
               getOptionLabel={(o) => o?.company_name || ''} isOptionEqualToValue={(a, b) => a.id === b.id}
               onChange={(_, v) => (isSale ? setCompany(v) : setSupplier(v))}
               renderInput={(p) => <TextField {...p} label={isSale ? 'Client' : 'Vendor'} required helperText={isSale ? 'The client the goods are sold to' : 'The vendor the goods are handed to'} />}
             />
+            {isSale && editable && (
+              <Box sx={{ position: 'absolute', top: -8, right: 12, bgcolor: 'background.paper', px: 1, zIndex: 1 }}>
+                <Button size="small" onClick={() => setAddClientOpen(true)} sx={{ textTransform: 'none', fontSize: '0.75rem', fontWeight: 500, minWidth: 'auto', px: 0.5, py: 0, '&:hover': { backgroundColor: 'transparent', textDecoration: 'underline' } }}>+ Add New</Button>
+              </Box>
+            )}
+            </Box>
           )}
+          <AddCompanyDialog open={addClientOpen} onClose={() => setAddClientOpen(false)} subtitle="Create a client and select it for this outbound" onCreated={(c) => { setCompanies((prev) => [...prev, c]); setCompany(c); setAddClientOpen(false); }} />
 
           <Grid container spacing={2} mb={2}>
             <Grid size={{ xs: 12, sm: 6 }}><TextField fullWidth label="Vehicle no" required={Boolean(type)} value={vehicleNo} onChange={(e) => setVehicleNo(e.target.value)} disabled={!canUpdate} /></Grid>
@@ -260,7 +281,7 @@ const OutboundView = () => {
             </TableHead>
             <TableBody>
               {lines.map((l, i) => (
-                <TableRow key={l.batchId || i}>
+                <TableRow key={l.assetId ? `a${l.assetId}` : (l.batchId || i)}>
                   <TableCell>
                     {l.batchId ? (
                       <Link component="button" variant="body2" fontWeight={700} underline="hover" sx={{ fontFamily: 'monospace' }} onClick={() => navigate(`/erp/warehouse/batch/${l.batchId}`)}>{l.batchCode || `#${l.batchId}`}</Link>
@@ -284,7 +305,7 @@ const OutboundView = () => {
                   <TableCell>{l.itemName}</TableCell>
                   <TableCell>
                     {editable ? (
-                      <TextField size="small" type="number" inputProps={{ min: 0, step: 'any' }} value={l.quantity} onChange={(e) => setLine(i, 'quantity', e.target.value)} InputProps={{ endAdornment: <Typography variant="caption" color="text.secondary">{l.unitOfMeasure}</Typography> }} />
+                      l.assetId ? '1 unit' : <TextField size="small" type="number" inputProps={{ min: 0, step: 'any' }} value={l.quantity} onChange={(e) => setLine(i, 'quantity', e.target.value)} InputProps={{ endAdornment: <Typography variant="caption" color="text.secondary">{l.unitOfMeasure}</Typography> }} />
                     ) : `${l.quantity} ${l.unitOfMeasure}`}
                   </TableCell>
                   {showValue && <TableCell align="right"><TextField size="small" type="number" inputProps={{ min: 0, step: 'any' }} value={l.unitValue} onChange={(e) => setLine(i, 'unitValue', e.target.value)} disabled={!editable} /></TableCell>}
@@ -305,10 +326,11 @@ const OutboundView = () => {
           {editable && !picking && <Button size="small" startIcon={<IconPlus size={16} />} onClick={() => setPicking(true)}>Add material</Button>}
           {editable && picking && (
             <Box sx={{ mt: 1 }}>
-              <BatchPicker selected={picked} onChange={setPicked} excludeOutboundId={ob.id} />
+              <BatchPicker selected={picked} onChange={setPicked} excludeOutboundId={ob.id} saleType={isSale} />
+              {(!type || isSale) && <AssetPicker selected={pickedAssets} onChange={setPickedAssets} excludeOutboundId={ob.id} existingIds={lines.filter((l) => l.assetId).map((l) => l.assetId)} />}
               <Stack direction="row" spacing={1} mt={1}>
-                <Button size="small" variant="contained" disabled={!Object.keys(picked).length} onClick={addPicked}>Add selected</Button>
-                <Button size="small" onClick={() => { setPicking(false); setPicked({}); }}>Cancel</Button>
+                <Button size="small" variant="contained" disabled={!Object.keys(picked).length && !Object.keys(pickedAssets).length} onClick={addPicked}>Add selected</Button>
+                <Button size="small" onClick={() => { setPicking(false); setPicked({}); setPickedAssets({}); }}>Cancel</Button>
               </Stack>
             </Box>
           )}

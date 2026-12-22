@@ -156,7 +156,7 @@ const ProductList = () => {
           <Box sx={{ p: 2.5, borderBottom: '1px solid', borderColor: 'divider', bgcolor: alpha(theme.palette.background.default, 0.6) }}>
             <Stack direction="row" spacing={1.5} alignItems="center" flexWrap="wrap" gap={1}>
               <TextField
-                placeholder="Search products & services..."
+                placeholder="Search by item code, name or description..."
                 value={search}
                 onChange={e => { setSearch(e.target.value); setPage(1); }}
                 size="small"
@@ -242,19 +242,19 @@ const ProductList = () => {
             <Table>
               <TableHead>
                 <TableRow sx={{ bgcolor: alpha(theme.palette.secondary.main, 0.04) }}>
-                  {['Name', 'Category', 'Unit', 'Price', 'Status', ''].map((h, i) => (
-                    <TableCell key={i} align={i === 5 ? 'right' : 'left'} sx={{ fontWeight: 700, color: 'text.secondary', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: 0.5 }}>{h}</TableCell>
+                  {['Item code', 'Name', 'Category', 'Unit', 'Price', 'Status', ''].map((h, i) => (
+                    <TableCell key={i} align={i === 6 ? 'right' : 'left'} sx={{ fontWeight: 700, color: 'text.secondary', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: 0.5 }}>{h}</TableCell>
                   ))}
                 </TableRow>
               </TableHead>
               <TableBody>
                 {loading ? (
                   [...Array(5)].map((_, i) => (
-                    <TableRow key={i}><TableCell colSpan={6} sx={{ py: 2 }}><Box sx={{ height: 20, bgcolor: 'action.hover', borderRadius: 1, animation: 'pulse 1.5s ease-in-out infinite', '@keyframes pulse': { '0%,100%': { opacity: 1 }, '50%': { opacity: 0.4 } } }} /></TableCell></TableRow>
+                    <TableRow key={i}><TableCell colSpan={7} sx={{ py: 2 }}><Box sx={{ height: 20, bgcolor: 'action.hover', borderRadius: 1, animation: 'pulse 1.5s ease-in-out infinite', '@keyframes pulse': { '0%,100%': { opacity: 1 }, '50%': { opacity: 0.4 } } }} /></TableCell></TableRow>
                   ))
                 ) : products.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={6} align="center" sx={{ py: 8 }}>
+                    <TableCell colSpan={7} align="center" sx={{ py: 8 }}>
                       <IconPackage size={40} style={{ opacity: 0.2, marginBottom: 8 }} />
                       <Typography variant="body2" color="text.secondary">No products/services found</Typography>
                     </TableCell>
@@ -262,6 +262,7 @@ const ProductList = () => {
                 ) : (
                   products.map(product => (
                     <TableRow key={product.id} hover sx={{ cursor: 'pointer', '&:hover': { bgcolor: alpha(theme.palette.secondary.main, 0.02) } }} onClick={() => navigate(`/erp/products/edit/${product.id}`)}>
+                      <TableCell><Typography variant="body2" fontWeight={700} sx={{ fontFamily: 'monospace' }}>{product.id}</Typography></TableCell>
                       <TableCell>
                         <Typography variant="body2" fontWeight={600}>{product.name}</Typography>
                         {product.description && <Typography variant="caption" color="text.secondary" noWrap sx={{ maxWidth: 240, display: 'block' }}>{product.description.substring(0, 60)}{product.description.length > 60 ? '…' : ''}</Typography>}

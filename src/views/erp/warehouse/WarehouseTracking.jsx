@@ -5,7 +5,7 @@ import {
 } from '@mui/material';
 import { alpha, useTheme } from '@mui/material/styles';
 import {
-  IconSearch, IconBoxSeam, IconClockHour4, IconLock, IconTruckLoading, IconChevronRight, IconChevronDown, IconCornerDownRight, IconArrowsMaximize, IconArrowsMinimize, IconPackage, IconBriefcase,
+  IconSearch, IconBoxSeam, IconClockHour4, IconLock, IconTruckLoading, IconChevronRight, IconChevronDown, IconCornerDownRight, IconArrowsMaximize, IconArrowsMinimize, IconPackage, IconBriefcase, IconChartBar,
 } from '@tabler/icons-react';
 import { useNavigate, useSearchParams } from 'react-router';
 import PageContainer from '../../../components/container/PageContainer';
@@ -334,6 +334,7 @@ const WarehouseTracking = () => {
             <Typography variant="body2" color="text.secondary">Every received lot: tags, location, segregation and history</Typography>
           </Box>
         </Stack>
+        <Button variant="outlined" startIcon={<IconChartBar size={18} />} onClick={() => navigate('/erp/warehouse/dashboard')}>Dashboard</Button>
       </Stack>
 
       {summary && (

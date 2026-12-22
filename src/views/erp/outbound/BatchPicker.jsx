@@ -10,7 +10,7 @@ import apiService from '../../../services/api';
  * Picks material from the warehouse: item batches and split groups that still have something to send out.
  * `selected` is { [batchId]: { batch, quantity } }.
  */
-const BatchPicker = ({ selected, onChange, excludeOutboundId }) => {
+const BatchPicker = ({ selected, onChange, excludeOutboundId, saleType = false }) => {
   const [rows, setRows] = useState([]);
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
@@ -63,7 +63,8 @@ const BatchPicker = ({ selected, onChange, excludeOutboundId }) => {
               </TableCell></TableRow>
             ) : rows.map((b) => {
               const sel = selected[b.id];
-              const blocked = Boolean(b.blocked_reason);
+              const asAssets = saleType && b.sell_as_assets;
+              const blocked = Boolean(b.blocked_reason) || asAssets;
               return (
                 <TableRow key={b.id} hover selected={Boolean(sel)} sx={{ opacity: blocked ? 0.55 : 1 }}>
                   <TableCell padding="checkbox"><Checkbox checked={Boolean(sel)} disabled={blocked} onChange={() => toggle(b)} inputProps={{ 'aria-label': `Select ${b.batch_code}` }} /></TableCell>
@@ -73,7 +74,7 @@ const BatchPicker = ({ selected, onChange, excludeOutboundId }) => {
                     <Stack direction="row" spacing={0.5} flexWrap="wrap" useFlexGap>
                       {b.category && <Chip size="small" color="primary" variant="outlined" label={b.category} />}
                       <Chip size="small" label={b.status_label} />
-                      {blocked && <Chip size="small" color="error" label={b.blocked_reason} />}
+                      {blocked && <Chip size="small" color="error" label={asAssets ? 'Sold as registered assets' : b.blocked_reason} />}
                     </Stack>
                   </TableCell>
                   <TableCell>{b.location || '—'}</TableCell>

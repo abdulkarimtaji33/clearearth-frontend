@@ -110,6 +110,15 @@ const InventoryDashboard = Loadable(lazyWithChunkReload(() => import('../views/e
 const WarehouseBatchView = Loadable(lazyWithChunkReload(() => import('../views/erp/warehouse/WarehouseBatchView')));
 const AssetList = Loadable(lazyWithChunkReload(() => import('../views/erp/assets/AssetList')));
 const AssetView = Loadable(lazyWithChunkReload(() => import('../views/erp/assets/AssetView')));
+const FleetDashboard = Loadable(lazyWithChunkReload(() => import('../views/erp/fleet/FleetDashboard')));
+const VehicleList = Loadable(lazyWithChunkReload(() => import('../views/erp/fleet/VehicleList')));
+const VehicleView = Loadable(lazyWithChunkReload(() => import('../views/erp/fleet/VehicleView')));
+const TripBoard = Loadable(lazyWithChunkReload(() => import('../views/erp/fleet/TripBoard')));
+const FuelPage = Loadable(lazyWithChunkReload(() => import('../views/erp/fleet/FuelPage')));
+const MaintenancePage = Loadable(lazyWithChunkReload(() => import('../views/erp/fleet/MaintenancePage')));
+const FleetCosts = Loadable(lazyWithChunkReload(() => import('../views/erp/fleet/FleetCosts')));
+const FleetDrivers = Loadable(lazyWithChunkReload(() => import('../views/erp/fleet/FleetDrivers')));
+const FleetCostsApproval = Loadable(lazyWithChunkReload(() => import('../views/erp/accounts/FleetCostsApproval')));
 const CertificateRequestList = Loadable(lazyWithChunkReload(() => import('../views/erp/certificates/CertificateRequestList')));
 const CertificateRequestForm = Loadable(lazyWithChunkReload(() => import('../views/erp/certificates/CertificateRequestForm')));
 const CertificateRequestDetail = Loadable(lazyWithChunkReload(() => import('../views/erp/certificates/CertificateRequestDetail')));
@@ -272,6 +281,15 @@ const Router = createBrowserRouter([
       { path: '/erp/warehouse/batch/:id', element: <WarehouseBatchView /> },
       { path: '/erp/assets', element: <RequirePermission permission="assets.read"><AssetList /></RequirePermission> },
       { path: '/erp/assets/:id', element: <RequirePermission permission="assets.read"><AssetView /></RequirePermission> },
+      { path: '/erp/fleet', element: <RequirePermission permission="fleet.read"><FleetDashboard /></RequirePermission> },
+      { path: '/erp/fleet/vehicles', element: <RequirePermission permission="fleet.read"><VehicleList /></RequirePermission> },
+      { path: '/erp/fleet/vehicles/:id', element: <RequirePermission permission="fleet.read"><VehicleView /></RequirePermission> },
+      { path: '/erp/fleet/trips', element: <RequirePermission permission="fleet.read"><TripBoard /></RequirePermission> },
+      { path: '/erp/fleet/fuel', element: <RequirePermission permission="fleet.read"><FuelPage /></RequirePermission> },
+      { path: '/erp/fleet/maintenance', element: <RequirePermission permission="fleet.read"><MaintenancePage /></RequirePermission> },
+      { path: '/erp/fleet/costs', element: <RequirePermission permission="fleet.read"><FleetCosts /></RequirePermission> },
+      { path: '/erp/fleet/drivers', element: <RequirePermission permission="fleet.read"><FleetDrivers /></RequirePermission> },
+      { path: '/erp/accounts/fleet-costs', element: <RequirePermission permission="accounting.read"><FleetCostsApproval /></RequirePermission> },
       { path: '/erp/certificates/requests', element: <CertificateRequestList /> },
       { path: '/erp/certificates/requests/new', element: <CertificateRequestForm /> },
       { path: '/erp/certificates/requests/view/:id', element: <CertificateRequestDetail /> },

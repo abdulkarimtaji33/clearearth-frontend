@@ -10,6 +10,7 @@ import {
 import { useNavigate, useParams } from 'react-router';
 import PageContainer from '../../../components/container/PageContainer';
 import apiService from '../../../services/api';
+import { VehicleNoField } from '../fleet/VehiclePicker';
 import { useAuth } from '../../../context/AuthContext';
 import { OUTBOUND_STATUS, OUTBOUND_TYPE } from './OutboundList';
 import BatchPicker from './BatchPicker';
@@ -45,6 +46,7 @@ const OutboundView = () => {
   const [company, setCompany] = useState(null);
   const [supplier, setSupplier] = useState(null);
   const [vehicleNo, setVehicleNo] = useState('');
+  const [vehicleId, setVehicleId] = useState(null);
   const [personInCharge, setPersonInCharge] = useState('');
   const [description, setDescription] = useState('');
   const [lines, setLines] = useState([]);
@@ -60,6 +62,7 @@ const OutboundView = () => {
     setCompany(o.company ? { id: o.company.id, company_name: o.company.company_name } : null);
     setSupplier(o.supplier ? { id: o.supplier.id, company_name: o.supplier.company_name } : null);
     setVehicleNo(o.vehicle_no || '');
+    setVehicleId(o.vehicle_id || null);
     setPersonInCharge(o.person_in_charge || '');
     setDescription(o.description || '');
     setLines((o.items || []).map((i) => ({
@@ -102,7 +105,7 @@ const OutboundView = () => {
     setError(''); setNotice('');
     try {
       setSaving(true);
-      const payload = { vehicleNo, personInCharge, description };
+      const payload = { vehicleNo, vehicleId: vehicleId || null, personInCharge, description };
       if (!completed) {
         payload.outboundType = type || null;
         payload.companyId = isSale ? company?.id || null : null;
@@ -256,7 +259,7 @@ const OutboundView = () => {
           <AddCompanyDialog open={addClientOpen} onClose={() => setAddClientOpen(false)} subtitle="Create a client and select it for this outbound" onCreated={(c) => { setCompanies((prev) => [...prev, c]); setCompany(c); setAddClientOpen(false); }} />
 
           <Grid container spacing={2} mb={2}>
-            <Grid size={{ xs: 12, sm: 6 }}><TextField fullWidth label="Vehicle no" required={Boolean(type)} value={vehicleNo} onChange={(e) => setVehicleNo(e.target.value)} disabled={!canUpdate} /></Grid>
+            <Grid size={{ xs: 12, sm: 6 }}><VehicleNoField value={vehicleNo} vehicleId={vehicleId} required={Boolean(type)} onChange={(x) => { setVehicleNo(x.vehicleNo); setVehicleId(x.vehicleId); }} disabled={!canUpdate} /></Grid>
             <Grid size={{ xs: 12, sm: 6 }}><TextField fullWidth label="Person in charge" required={Boolean(type)} value={personInCharge} onChange={(e) => setPersonInCharge(e.target.value)} disabled={!canUpdate} /></Grid>
           </Grid>
 

@@ -26,6 +26,7 @@ import {
 import { TextField, InputAdornment, Autocomplete } from '@mui/material';
 import PageContainer from '../../../components/container/PageContainer';
 import apiService from '../../../services/api';
+import { PickupVehiclePicker } from '../fleet/VehiclePicker';
 import { validatePhone, sanitizePhoneInput, PHONE_MAX_DIGITS, PHONE_PLACEHOLDER, PHONE_HELP_TEXT } from '../../../utils/phone';
 import { useAuth } from '../../../context/AuthContext';
 import { shouldHideDealFinancials, canGenerateInvoice, canViewDealDetails } from '../../../utils/authHelpers';
@@ -499,6 +500,10 @@ const WorkOrderView = () => {
   const [drivers, setDrivers] = useState([]);
   const [assignDialogTask, setAssignDialogTask] = useState(null);
   const [assignDriverId, setAssignDriverId] = useState(null);
+  // Fleet vehicle for the pickup (the picker only appears when the company has fleet vehicles).
+  const [assignVehicleId, setAssignVehicleId] = useState(null);
+  const [assignVehicleTouched, setAssignVehicleTouched] = useState(false);
+  const [assignOverride, setAssignOverride] = useState('');
   const [assigning, setAssigning] = useState(false);
   const [assignError, setAssignError] = useState('');
   // Collection details sub-dialog
@@ -635,12 +640,18 @@ const WorkOrderView = () => {
   const openAssignDialog = (task) => {
     setAssignDialogTask(task);
     setAssignDriverId(task.assigned_to || null);
+    setAssignVehicleId(task.vehicle_id || null);
+    setAssignVehicleTouched(false);
+    setAssignOverride('');
     setAssignError('');
   };
 
   const closeAssignDialog = () => {
     setAssignDialogTask(null);
     setAssignDriverId(null);
+    setAssignVehicleId(null);
+    setAssignVehicleTouched(false);
+    setAssignOverride('');
     setAssignError('');
   };
 
@@ -707,10 +718,10 @@ const WorkOrderView = () => {
     try {
       setAssigning(true);
       setAssignError('');
-      const res = await apiService.updateWorkOrderTaskAssignment(wo.id, assignDialogTask.id, assignDriverId);
+      const res = await apiService.updateWorkOrderTaskAssignment(wo.id, assignDialogTask.id, assignDriverId, assignVehicleTouched ? { vehicleId: assignVehicleId || null, overrideReason: assignOverride || undefined } : {});
       if (res?.success) {
         const updatedTask = res.data;
-        setTasks(prev => prev.map(t => t.id === assignDialogTask.id ? { ...t, assigned_to: updatedTask.assigned_to, assignedUser: updatedTask.assignedUser } : t));
+        setTasks(prev => prev.map(t => t.id === assignDialogTask.id ? { ...t, assigned_to: updatedTask.assigned_to, assignedUser: updatedTask.assignedUser, vehicle_id: updatedTask.vehicle_id } : t));
       }
       closeAssignDialog();
     } catch (err) {
@@ -1286,6 +1297,18 @@ const WorkOrderView = () => {
             <Alert severity="success" sx={{ mt: 2, borderRadius: 2 }}>
               Collection details are set — driver will see location and contact info.
             </Alert>
+          )}
+          {assignDialogTask && (
+            <PickupVehiclePicker
+              value={assignVehicleId}
+              date={assignDialogTask.start_date || new Date().toISOString().slice(0, 10)}
+              driverId={assignDriverId}
+              qty={assignDialogTask.pickup_quantity || undefined}
+              uom={assignDialogTask.pickup_uom || undefined}
+              overrideReason={assignOverride}
+              onOverrideChange={setAssignOverride}
+              onChange={(id) => { setAssignVehicleId(id); setAssignVehicleTouched(true); }}
+            />
           )}
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2.5, pt: 1.5 }}>

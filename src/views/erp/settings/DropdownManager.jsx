@@ -10,7 +10,7 @@ import {
 import PageContainer from '../../../components/container/PageContainer';
 import apiService from '../../../services/api';
 
-const GROUP_ORDER = ['Sales & CRM', 'Products & materials', 'Operations', 'Accounts', 'General'];
+const GROUP_ORDER = ['Sales & CRM', 'Products & materials', 'Operations', 'Fleet', 'Accounts', 'General'];
 
 /** One value row: inline rename, visible / hidden switch, order arrows. */
 const ValueRow = ({ item, index, count, reorderable, hasCode, canMove, onRename, onToggle, onMove }) => {

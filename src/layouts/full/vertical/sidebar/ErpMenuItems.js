@@ -33,7 +33,7 @@ import {
   IconCash,
   IconUserCircle,
   IconCertificate,
-  IconLeaf, IconListDetails } from '@tabler/icons-react';
+  IconLeaf, IconListDetails, IconTruck, IconRoute, IconGasStation, IconTool, IconSteeringWheel, IconGauge } from '@tabler/icons-react';
 
 /**
  * Sidebar menu — gated purely by permissions (no role names).
@@ -116,6 +116,7 @@ const ErpMenuItems = [
     item('Expenses', '/erp/accounts/expenses', IconWallet, { permission: 'accounting.read' }, [
       item('Expenses', '/erp/accounts/expenses', IconWallet, { permission: 'accounting.read' }),
       item('Work Orders (Accounts)', '/erp/accounts/work-orders', IconClipboardCheck, { permission: 'accounting.read' }),
+      item('Fleet costs', '/erp/accounts/fleet-costs', IconTruck, { permission: 'accounting.read' }),
     ]),
     item('Cash & Bank', '/erp/cash-bank-transfers', IconBuildingBank, { permission: 'accounting.read' }, [
       item('Transfers', '/erp/cash-bank-transfers', IconCashBanknote, { permission: 'accounting.read' }),
@@ -145,6 +146,16 @@ const ErpMenuItems = [
   item('Assets', '/erp/assets', IconDeviceLaptop, { permission: 'assets.read' }),
   item('Work Orders', '/erp/work-orders', IconHammer, { permission: 'operations.read' }),
   item('Pickup Report', '/erp/pickup-report', IconClipboardCheck, { permission: 'operations.read' }),
+
+  // ─── Fleet ──────────────────────────────────────────────────────────────────
+  heading('Fleet'),
+  item('Fleet Dashboard', '/erp/fleet', IconGauge, { permission: 'fleet.read' }),
+  item('Vehicles', '/erp/fleet/vehicles', IconTruck, { permission: 'fleet.read' }),
+  item('Trips & Dispatch', '/erp/fleet/trips', IconRoute, { permission: 'fleet.read' }),
+  item('Fuel', '/erp/fleet/fuel', IconGasStation, { permission: 'fleet.read' }),
+  item('Maintenance', '/erp/fleet/maintenance', IconTool, { permission: 'fleet.read' }),
+  item('Drivers', '/erp/fleet/drivers', IconSteeringWheel, { permission: 'fleet.read' }),
+  item('Fleet Costs', '/erp/fleet/costs', IconCoin, { permission: 'fleet.read' }),
 
   // ─── Others ─────────────────────────────────────────────────────────────────
   heading('Others'),

@@ -10,6 +10,7 @@ import {
 import KpiCard from './shared/KpiCard';
 import ActionableList from './shared/ActionableList';
 import InventoryPanel from './InventoryPanel';
+import FleetPanel from './FleetPanel';
 
 const KPI_ICONS = {
   'Work orders in progress': IconBuildingFactory2,
@@ -274,6 +275,7 @@ const OperationsDashboard = ({ data }) => {
       )}
 
       {/* Inventory comes last */}
+      <FleetPanel />
       <InventoryPanel />
     </Box>
   );

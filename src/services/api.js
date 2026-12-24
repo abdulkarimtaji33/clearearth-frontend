@@ -1288,10 +1288,10 @@ class ApiService {
     });
   }
 
-  async updateWorkOrderTaskAssignment(workOrderId, taskId, assignedTo) {
+  async updateWorkOrderTaskAssignment(workOrderId, taskId, assignedTo, extra = {}) {
     return this.request(`/work-orders/${workOrderId}/tasks/${taskId}/assign`, {
       method: 'PATCH',
-      body: JSON.stringify({ assignedTo }),
+      body: JSON.stringify({ assignedTo, ...extra }),
     });
   }
 

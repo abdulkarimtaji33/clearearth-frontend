@@ -38,9 +38,18 @@ export const useEmployeeLookups = (excludeEmployeeId, enabled = true) => {
  * Controlled grid of inputs for a list of field definitions (see employeeSections.js).
  * `errors` is a { [key]: message } map used to flag missing required fields.
  */
-const EmployeeFieldGrid = ({ fields, values, onChange, lookups = {}, errors = {}, min = 220 }) => (
+const EmployeeFieldGrid = ({ fields, values, onChange, lookups = {}, errors = {}, min = 220, columns = 0 }) => (
   <LocalizationProvider dateAdapter={AdapterDayjs}>
-    <Box sx={{ display: 'grid', gridTemplateColumns: `repeat(auto-fill, minmax(${min}px, 1fr))`, gap: 2 }}>
+    <Box
+      sx={{
+        display: 'grid',
+        // `columns` pins a fixed column count on wide screens (fields flow row by row).
+        gridTemplateColumns: columns
+          ? { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', lg: `repeat(${columns}, minmax(0, 1fr))` }
+          : `repeat(auto-fill, minmax(${min}px, 1fr))`,
+        gap: 2,
+      }}
+    >
       {fields.map((f) => {
         const value = values[f.key] ?? (f.type === 'switch' ? false : '');
         const common = { fullWidth: true, label: f.label, required: f.required, error: !!errors[f.key], helperText: errors[f.key] || f.hint || '', placeholder: f.placeholder, InputLabelProps: { shrink: true }, sx: inputSx };

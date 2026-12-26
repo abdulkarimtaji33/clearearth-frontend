@@ -18,6 +18,8 @@ import apiService from '../../../../services/api';
 import { useAuth } from '../../../../context/AuthContext';
 import { SectionCard, inputSx } from '../components/HrUi';
 import EmployeeFieldGrid, { useEmployeeLookups } from './shared/EmployeeFieldGrid';
+import IdentityRowsForm, { checkIdFile } from './shared/IdentityRowsForm';
+import { IDENTITY_DOCS, findDocRow } from './shared/IdentityDocumentsSection';
 import { SECTIONS, EMPTY_EMPLOYEE_VALUES, valuesFromEmployee, diffValues } from './shared/employeeSections';
 import CompensationSection from './shared/profile/CompensationSection';
 import { PersonalLists, QualificationLists } from './shared/profileLists';
@@ -43,11 +45,11 @@ const EMPTY_SALARY = {
   paymentMethod: 'bank_transfer', effectiveFrom: dayjs().format('YYYY-MM-DD'),
 };
 
-const FormSection = ({ section, values, onChange, lookups, errors, children }) => {
+const FormSection = ({ section, values, onChange, lookups, errors, columns, children }) => {
   const def = SECTIONS[section];
   return (
     <SectionCard icon={def.icon} title={def.title} subtitle={def.subtitle}>
-      <EmployeeFieldGrid fields={def.fields} values={values} onChange={onChange} lookups={lookups} errors={errors} />
+      <EmployeeFieldGrid fields={def.fields} values={values} onChange={onChange} lookups={lookups} errors={errors} columns={columns} />
       {children}
     </SectionCard>
   );
@@ -81,9 +83,53 @@ const EmployeeForm = () => {
   const [error, setError] = useState('');
   const [failures, setFailures] = useState([]);
   const [createdId, setCreatedId] = useState(null);
-  const done = useRef({ salary: false, photo: false });
+  const done = useRef({ salary: false, photo: false, ids: {} });
+  // ID scans: picked files per document type, plus the document types / rows already on file.
+  const [idFiles, setIdFiles] = useState({});
+  const [docTypes, setDocTypes] = useState([]);
+  const [docRows, setDocRows] = useState([]);
 
   const lookups = useEmployeeLookups(editId);
+
+  useEffect(() => {
+    apiService.getEmployeeDocumentTypes().then((r) => { if (r.success) setDocTypes(r.data || []); }).catch(() => {});
+    if (editId) apiService.listEmployeeChildRecords(`/hr/employees/${editId}`, 'documents').then((r) => { if (r.success) setDocRows(r.data || []); }).catch(() => {});
+  }, [editId]);
+
+  const existingIds = useMemo(() => {
+    const out = {};
+    IDENTITY_DOCS.forEach((def) => { out[def.type] = findDocRow(def, docTypes, docRows).row; });
+    return out;
+  }, [docTypes, docRows]);
+
+  const setIdFile = (type, file) => {
+    const msg = checkIdFile(file);
+    setIdFiles((f) => ({ ...f, [type]: msg ? null : file }));
+    setErrors((e) => ({ ...e, [`${type}:file`]: msg || undefined }));
+  };
+
+  // Stores the scan (and number/dates) of each ID against the employee. Returns the failures.
+  const saveIdDocuments = async (empId, vals) => {
+    const failed = [];
+    for (const def of IDENTITY_DOCS) {
+      const file = idFiles[def.type];
+      if (!file || done.current.ids[def.type]) continue;
+      const { typeId, row } = findDocRow(def, docTypes, docRows);
+      if (!typeId) { failed.push({ label: def.type, message: 'Document type not found' }); continue; }
+      try {
+        const fd = new FormData();
+        fd.append('documentTypeId', typeId);
+        fd.append('documentNumber', vals[def.number] || '');
+        fd.append('issueDate', vals[def.issue] || '');
+        fd.append('expiryDate', vals[def.expiry] || '');
+        fd.append('file', file);
+        if (row) await apiService.updateEmployeeChildRecord(`/hr/employees/${empId}`, 'documents', row.id, fd);
+        else await apiService.createEmployeeChildRecord(`/hr/employees/${empId}`, 'documents', fd);
+        done.current.ids[def.type] = true;
+      } catch (err) { failed.push({ label: `${def.type} scan`, message: err.message }); }
+    }
+    return failed;
+  };
 
   // Login for the new employee: none | new account | link an existing user.
   const [loginMode, setLoginMode] = useState('none');
@@ -128,6 +174,13 @@ const EmployeeForm = () => {
   const validate = () => {
     const found = {};
     ALL_FIELDS.forEach((f) => { if (f.required && !values[f.key]) found[f.key] = `${f.label} is required`; });
+    // A new employee needs all four IDs: number, both dates and the scan.
+    if (!isEdit) {
+      IDENTITY_DOCS.forEach((def) => {
+        [def.number, def.issue, def.expiry].forEach((k) => { if (!values[k]) found[k] = 'Required'; });
+        if (!idFiles[def.type]) found[`${def.type}:file`] = `Attach the ${def.type}`;
+      });
+    }
     if (loginMode === 'new' && (!values.email || !loginRoleId)) {
       setError('Email and role are required to create a login account');
       setTab('employment');
@@ -168,6 +221,11 @@ const EmployeeForm = () => {
       const patch = diffValues(ALL_FIELDS, employee, values);
       if (Object.keys(patch).length) await apiService.updateHrEmployee(editId, patch);
       if (photoFile) await apiService.uploadHrEmployeePhoto(editId, photoFile);
+      const idFailed = await saveIdDocuments(editId, values);
+      if (idFailed.length) {
+        setError(`Details saved, but some ID scans failed: ${idFailed.map((f) => `${f.label} (${f.message})`).join('; ')}. Press Save changes to retry.`);
+        return;
+      }
       navigate(`/erp/hr/employees/view/${editId}`);
     } catch (err) {
       setError(err.message || 'Failed to save changes');
@@ -209,6 +267,7 @@ const EmployeeForm = () => {
       if (!done.current.photo && photoFile) {
         try { await apiService.uploadHrEmployeePhoto(id, photoFile); done.current.photo = true; } catch (err) { failed.push({ label: 'Profile photo', message: err.message }); }
       }
+      failed.push(...await saveIdDocuments(id, values));
       for (const rec of draftRecords(base)) {
         try {
           await apiService.createEmployeeChildRecord(`/hr/employees/${id}`, rec.entity, rec.payload);
@@ -295,12 +354,17 @@ const EmployeeForm = () => {
                 </Stack>
               </SectionCard>
               <FormSection section="basic" {...coreProps} />
-              <FormSection section="contact" {...coreProps} />
+              <FormSection section="contact" columns={4} {...coreProps} />
               <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: 'repeat(2, minmax(0, 1fr))' }, gap: 2.5, alignItems: 'start' }}>
                 <FormSection section="currentAddress" {...coreProps} />
                 <FormSection section="permanentAddress" {...coreProps} />
               </Box>
-              <FormSection section="identity" {...coreProps} />
+              <SectionCard icon={SECTIONS.identity.icon} title={SECTIONS.identity.title} subtitle={SECTIONS.identity.subtitle}>
+                <IdentityRowsForm
+                  docs={IDENTITY_DOCS} values={values} onChange={setValue} errors={errors}
+                  files={idFiles} onFile={setIdFile} required={!isEdit} existing={existingIds}
+                />
+              </SectionCard>
             </Stack>
           )}
 
@@ -381,7 +445,7 @@ const EmployeeForm = () => {
         </Box>
 
         {tab === 'personal' && <Box mt={2.5}><PersonalLists base={base} /></Box>}
-        {tab === 'documents' && <DocumentsTab base={base} />}
+        {tab === 'documents' && <DocumentsTab base={base} hidePinned={!isEdit} />}
         {tab === 'qualifications' && <QualificationLists base={base} />}
         {tab === 'assets' && <AssetsTab isSelf={false} base={base} employeeId={isEdit ? editId : null} />}
 

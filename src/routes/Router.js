@@ -277,7 +277,7 @@ const Router = createBrowserRouter([
       { path: '/erp/pickup-report', element: <PickupReport /> },
       { path: '/erp/inventory', element: <InventoryList /> },
       { path: '/erp/warehouse', element: <WarehouseTracking /> },
-      { path: '/erp/warehouse/dashboard', element: <InventoryDashboard /> },
+      { path: '/erp/warehouse/dashboard', element: <RequirePermission permission="warehouse.dashboard"><InventoryDashboard /></RequirePermission> },
       { path: '/erp/warehouse/batch/:id', element: <WarehouseBatchView /> },
       { path: '/erp/assets', element: <RequirePermission permission="assets.read"><AssetList /></RequirePermission> },
       { path: '/erp/assets/:id', element: <RequirePermission permission="assets.read"><AssetView /></RequirePermission> },

@@ -8,6 +8,7 @@ import {
   IconSearch, IconBoxSeam, IconClockHour4, IconLock, IconTruckLoading, IconChevronRight, IconChevronDown, IconCornerDownRight, IconArrowsMaximize, IconArrowsMinimize, IconPackage, IconBriefcase, IconChartBar,
 } from '@tabler/icons-react';
 import { useNavigate, useSearchParams } from 'react-router';
+import { useAuth } from '../../../context/AuthContext';
 import PageContainer from '../../../components/container/PageContainer';
 import ListDateRangeFilter from '../../../components/erp/ListDateRangeFilter';
 import apiService from '../../../services/api';
@@ -225,6 +226,7 @@ const BatchRows = ({ r, expanded, onToggle, categories, onOpen, onGrn, onDeal })
 const WarehouseTracking = () => {
   const navigate = useNavigate();
   const theme = useTheme();
+  const { hasPermission } = useAuth();
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -248,6 +250,7 @@ const WarehouseTracking = () => {
   const [materialTypeId, setMaterialTypeId] = useState('');
   const [materialTypes, setMaterialTypes] = useState([]);
   const [blocked, setBlocked] = useState('');
+  const [handover, setHandover] = useState('');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [tags, setTags] = useState([]);
@@ -270,7 +273,7 @@ const WarehouseTracking = () => {
       const res = await apiService.get('/warehouse/batches', {
         page: page + 1, pageSize: rowsPerPage,
         search: search || undefined, status: status || undefined, customer: customer || undefined, location: location || undefined,
-        tagId: tagId || undefined, grnId: grnFilter?.id || undefined, condition: condition || undefined, materialTypeId: materialTypeId || undefined, blocked: blocked || undefined, dateFrom: dateFrom || undefined, dateTo: dateTo || undefined,
+        tagId: tagId || undefined, grnId: grnFilter?.id || undefined, condition: condition || undefined, materialTypeId: materialTypeId || undefined, blocked: blocked || undefined, handover: handover || undefined, dateFrom: dateFrom || undefined, dateTo: dateTo || undefined,
       });
       setRows(Array.isArray(res.data) ? res.data : []);
       setTotal(res.pagination?.totalItems ?? 0);
@@ -280,7 +283,7 @@ const WarehouseTracking = () => {
     } finally {
       setLoading(false);
     }
-  }, [page, rowsPerPage, search, status, customer, location, tagId, grnFilter, condition, materialTypeId, blocked, dateFrom, dateTo]);
+  }, [page, rowsPerPage, search, status, customer, location, tagId, grnFilter, condition, materialTypeId, blocked, handover, dateFrom, dateTo]);
   useEffect(() => { load(); }, [load]);
 
   const toggleRow = (id) => setExpanded((prev) => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n; });
@@ -302,6 +305,7 @@ const WarehouseTracking = () => {
   const conditionOpts = tags.filter((t) => t.tag_group === 'condition').map((t) => ({ value: t.id, label: t.name }));
   const tagOpts = tags.filter((t) => t.tag_group !== 'condition').map((t) => ({ value: t.id, label: t.name + ' \u00b7 ' + TAG_GROUP_LABELS[t.tag_group] }));
   const holdOpts = [{ value: '1', label: 'Blocked only' }];
+  const handoverOpts = [{ value: 'me', label: 'Handed over to me' }, { value: 'any', label: 'Handed over to a technician' }, { value: 'none', label: 'Not handed over' }];
   const optLabel = (opts, v) => opts.find((o) => String(o.value) === String(v))?.label || String(v);
   const filterChips = [
     grnFilter && { key: 'grn', label: 'GRN', value: grnFilter.label, onDelete: () => { setGrnFilter(null); setPage(0); } },
@@ -313,10 +317,11 @@ const WarehouseTracking = () => {
     condition && { key: 'condition', label: 'Condition', value: optLabel(conditionOpts, condition), onDelete: () => resetV(setCondition)('') },
     tagId && { key: 'tag', label: 'Tag', value: optLabel(tagOpts, tagId), onDelete: () => resetV(setTagId)('') },
     blocked && { key: 'hold', label: 'Hold', value: 'Blocked only', onDelete: () => resetV(setBlocked)('') },
+    handover && { key: 'handover', label: 'Handover', value: optLabel(handoverOpts, handover), onDelete: () => resetV(setHandover)('') },
     (dateFrom || dateTo) && { key: 'date', label: 'Received', value: `${dateFrom || '\u2026'} \u2192 ${dateTo || '\u2026'}`, onDelete: () => { setDateFrom(''); setDateTo(''); setPage(0); } },
   ].filter(Boolean);
   const clearAllFilters = () => {
-    setGrnFilter(null); setSearch(''); setCustomer(''); setLocation(''); setMaterialTypeId(''); setStatus(''); setCondition(''); setTagId(''); setBlocked(''); setDateFrom(''); setDateTo(''); setPage(0);
+    setGrnFilter(null); setSearch(''); setCustomer(''); setLocation(''); setMaterialTypeId(''); setStatus(''); setCondition(''); setTagId(''); setBlocked(''); setHandover(''); setDateFrom(''); setDateTo(''); setPage(0);
   };
 
   const reset = (fn) => (e) => { fn(e.target.value); setPage(0); };
@@ -334,7 +339,7 @@ const WarehouseTracking = () => {
             <Typography variant="body2" color="text.secondary">Every received lot: tags, location, segregation and history</Typography>
           </Box>
         </Stack>
-        <Button variant="outlined" startIcon={<IconChartBar size={18} />} onClick={() => navigate('/erp/warehouse/dashboard')}>Dashboard</Button>
+        {hasPermission('warehouse.dashboard') && <Button variant="outlined" startIcon={<IconChartBar size={18} />} onClick={() => navigate('/erp/warehouse/dashboard')}>Dashboard</Button>}
       </Stack>
 
       {summary && (
@@ -378,6 +383,7 @@ const WarehouseTracking = () => {
             <FilterSelect label="Condition" allLabel="Any condition" width="100%" value={condition} onChange={resetV(setCondition)} options={conditionOpts} />
             <FilterSelect label="Tag" allLabel="All tags" width="100%" value={tagId} onChange={resetV(setTagId)} options={tagOpts} />
             <FilterSelect label="Hold" allLabel="Any" width="100%" value={blocked} onChange={resetV(setBlocked)} options={holdOpts} />
+            <FilterSelect label="Handover" allLabel="Any" width="100%" value={handover} onChange={resetV(setHandover)} options={handoverOpts} />
           </FilterGroup>
           <Box>
             <ListDateRangeFilter compact dateFrom={dateFrom} dateTo={dateTo} onFromChange={(v) => { setDateFrom(v); setPage(0); }} onToChange={(v) => { setDateTo(v); setPage(0); }} onClear={() => { setDateFrom(''); setDateTo(''); setPage(0); }} helperText="Received date" />

@@ -404,7 +404,7 @@ const QuotationForm = () => {
         {success && <Alert severity="success" sx={{ mb: 3 }}>{success}</Alert>}
 
         <Formik initialValues={initialValues} validationSchema={validationSchema} enableReinitialize onSubmit={handleSubmit}>
-          {({ values, errors, touched, handleChange, handleBlur, handleSubmit, setFieldValue }) => {
+          {({ values, errors, touched, handleChange, handleBlur, handleSubmit, setFieldValue, isSubmitting }) => {
             setFieldValueRef.current = setFieldValue;
             valuesRef.current = values;
             return (
@@ -716,7 +716,14 @@ const QuotationForm = () => {
               </Card>
 
               <Box sx={{ display: 'flex', gap: 2 }}>
-                <Button type="submit" variant="contained" size="large" sx={{ borderRadius: 2 }}>
+                <Button
+                  type="submit"
+                  variant="contained"
+                  size="large"
+                  disabled={isSubmitting}
+                  startIcon={isSubmitting ? <CircularProgress size={18} color="inherit" /> : null}
+                  sx={{ borderRadius: 2 }}
+                >
                   {isEdit ? 'Update' : 'Create'} Service Quotation
                 </Button>
                 <Button variant="outlined" size="large" onClick={() => navigate('/erp/quotations')} sx={{ borderRadius: 2 }}>

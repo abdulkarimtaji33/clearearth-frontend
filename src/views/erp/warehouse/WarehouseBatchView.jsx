@@ -4,7 +4,7 @@ import {
   TextField, MenuItem, Dialog, DialogTitle, DialogContent, DialogActions, Divider, IconButton, Link,
 } from '@mui/material';
 import { alpha, useTheme } from '@mui/material/styles';
-import { IconArrowLeft, IconPrinter, IconCut, IconPlayerPlay, IconPlus, IconTrash, IconLock } from '@tabler/icons-react';
+import { IconArrowLeft, IconPrinter, IconCut, IconPlayerPlay, IconPlus, IconTrash, IconLock, IconUserCheck } from '@tabler/icons-react';
 import { useNavigate, useParams } from 'react-router';
 import PageContainer from '../../../components/container/PageContainer';
 import apiService from '../../../services/api';
@@ -34,6 +34,9 @@ const WarehouseBatchView = () => {
   const [groups, setGroups] = useState([{ category: 'refurbishable', quantity: '', location: '' }]);
   const [tagToAdd, setTagToAdd] = useState('');
   const [busy, setBusy] = useState(false);
+  const [handoverDlg, setHandoverDlg] = useState(false);
+  const [technicians, setTechnicians] = useState([]);
+  const [handoverForm, setHandoverForm] = useState({ technicianId: '', notes: '' });
 
   const load = useCallback(async () => {
     try {
@@ -51,6 +54,7 @@ const WarehouseBatchView = () => {
     load();
     apiService.get('/warehouse/meta').then((r) => setMeta(r?.data || meta)).catch(() => {});
     apiService.get('/warehouse/tags').then((r) => setTags(r?.data || [])).catch(() => {});
+    apiService.get('/warehouse/technicians').then((r) => setTechnicians(Array.isArray(r?.data) ? r.data : [])).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [load]);
 
@@ -137,6 +141,7 @@ const WarehouseBatchView = () => {
                   ['Assigned to groups', `${Number(b.allocated_quantity).toLocaleString()} ${b.unit_of_measure || ''}`],
                   ['Not yet assigned', `${Number(b.unallocated_quantity).toLocaleString()} ${b.unit_of_measure || ''}`],
                   ['Category', b.handling_category ? (meta.categories[b.handling_category] || b.handling_category) : '—'],
+                  ['Handed over to', b.handoverUser ? `${nameOf(b.handoverUser)} · ${when(b.handover_at)}` : 'Not handed over'],
                 ].map(([k, v]) => (
                   <Grid key={k} size={{ xs: 6, sm: 4 }}>
                     <Typography variant="caption" color="text.secondary" fontWeight={700} sx={{ textTransform: 'uppercase', letterSpacing: 0.4 }}>{k}</Typography>
@@ -164,9 +169,14 @@ const WarehouseBatchView = () => {
             <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 3, mb: 2.5 }}>
               <Stack direction="row" justifyContent="space-between" alignItems="center" mb={1.5} flexWrap="wrap" gap={1}>
                 <Typography variant="subtitle2" fontWeight={800}>What do you want to do with this material?</Typography>
-                <Button size="small" variant="outlined" startIcon={<IconCut size={16} />} disabled={Number(b.unallocated_quantity) <= 0} onClick={() => { setGroups([{ category: 'refurbishable', quantity: '', location: '' }]); setSplitDlg(true); }} sx={{ borderRadius: 2 }}>
-                  Split into groups
-                </Button>
+                <Stack direction="row" spacing={1}>
+                  <Button size="small" variant="outlined" color="secondary" startIcon={<IconUserCheck size={16} />} disabled={['sold', 'transferred', 'disposed', 'destroyed'].includes(b.status)} onClick={() => { setHandoverForm({ technicianId: b.handover_to || '', notes: '' }); setHandoverDlg(true); }} sx={{ borderRadius: 2 }}>
+                    {b.handover_to ? 'Hand over again' : 'Hand over to IT Technician'}
+                  </Button>
+                  <Button size="small" variant="outlined" startIcon={<IconCut size={16} />} disabled={Number(b.unallocated_quantity) <= 0} onClick={() => { setGroups([{ category: 'refurbishable', quantity: '', location: '' }]); setSplitDlg(true); }} sx={{ borderRadius: 2 }}>
+                    Split into groups
+                  </Button>
+                </Stack>
               </Stack>
               <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
                 {(b.available_actions || []).map((a) => (
@@ -252,6 +262,29 @@ const WarehouseBatchView = () => {
           <Button variant="contained" disabled={busy || (actionKey === 'move' && !String(form.location || '').trim())}
             onClick={() => run(() => apiService.post(`/warehouse/batches/${id}/actions`, { action: actionKey, ...form }), () => setActionDlg(null))}>
             Confirm
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog open={handoverDlg} onClose={() => !busy && setHandoverDlg(false)} maxWidth="sm" fullWidth>
+        <DialogTitle>Hand over {b.batch_code} to an IT Technician</DialogTitle>
+        <DialogContent>
+          <Stack spacing={2} sx={{ mt: 1 }}>
+            <Typography variant="body2" color="text.secondary">
+              {b.item_name} · {total.toLocaleString()} {b.unit_of_measure || ''}. The technician is notified and the handover is recorded in the history.
+            </Typography>
+            {!technicians.length && <Alert severity="warning">No active user has the IT Technician role yet.</Alert>}
+            <TextField select label="IT Technician" value={handoverForm.technicianId} onChange={(e) => setHandoverForm({ ...handoverForm, technicianId: e.target.value })} required>
+              {technicians.map((t) => <MenuItem key={t.id} value={t.id}>{t.name}</MenuItem>)}
+            </TextField>
+            <TextField label="Notes (optional)" multiline minRows={2} value={handoverForm.notes} onChange={(e) => setHandoverForm({ ...handoverForm, notes: e.target.value })} />
+          </Stack>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setHandoverDlg(false)} disabled={busy}>Cancel</Button>
+          <Button variant="contained" disabled={busy || !handoverForm.technicianId}
+            onClick={() => run(() => apiService.post(`/warehouse/batches/${id}/handover`, handoverForm), () => setHandoverDlg(false))}>
+            Hand over
           </Button>
         </DialogActions>
       </Dialog>

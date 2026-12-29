@@ -28,7 +28,8 @@ import { useAuth } from '../../../context/AuthContext';
 import { canChangeRecordStatus, formatStatusLabel } from '../../../utils/recordStatus';
 import WorkTypesManageDialog from './WorkTypesManageDialog';
 import TaskStatusSegments from './TaskStatusSegments';
-import DealRequirementsBanner from './DealRequirementsBanner';
+import { PickupVehiclePicker } from '../fleet/VehiclePicker';
+import DealRequirementsBanner from './DealRequirementsBanner';
 import { baseCurrency } from '../../../utils/currency';
 
 const WO_STATUS_OPTIONS = ['new', 'in_progress', 'completed', 'cancelled'];
@@ -58,6 +59,11 @@ const emptyTask = () => ({
   endDate: '',
   assigneeIds: [],
   helperIds: [],
+  vehicleId: null,
+  origVehicleId: null,
+  vehicleOverride: '',
+  rentalLabours: [],
+  rentalVehicles: [],
   status: 'not_started',
   notes: '',
 });
@@ -206,6 +212,7 @@ const WorkOrderForm = () => {
   // WDS / certificate requirements on the currently selected deal — surfaced in a banner
   // so Operations sees them while creating/editing the work order, not only after.
   const [dealRequirements, setDealRequirements] = useState({ wds_required: false, certificate_required: false, required_certificate_types: [] });
+  const [createdId, setCreatedId] = useState(null);
   const [collectionDialog, setCollectionDialog] = useState(false);
   const [collectionFields, setCollectionFields] = useState({ pickup_location: '', pickup_contact_name: '', pickup_contact_number: '' });
   const [collectionSaving, setCollectionSaving] = useState(false);
@@ -327,6 +334,11 @@ const WorkOrderForm = () => {
                 const all = Array.isArray(t.assignees) ? t.assignees.map(u => u.id) : [];
                 return all.filter(uid => uid !== t.assigned_to);
               })(),
+              vehicleId: t.vehicle_id || null,
+              origVehicleId: t.vehicle_id || null,
+              vehicleOverride: '',
+              rentalLabours: Array.isArray(t.rental_labours) ? t.rental_labours : [],
+              rentalVehicles: Array.isArray(t.rental_vehicles) ? t.rental_vehicles : [],
               status: t.status || 'not_started',
               notes: t.notes || '',
               files: Array.isArray(t.files) ? t.files : [],
@@ -603,7 +615,7 @@ const WorkOrderForm = () => {
     const hasDriver = (selectedUsers || []).some(u => u?.role?.name === 'driver');
     if (hasDriver && !collectionComplete()) {
       pendingDriverId.current = (selectedUsers || []).map(u => u.id);
-      setCollectionFields({ pickup_location: '', pickup_contact_name: '', pickup_contact_number: '' });
+      setCollectionFields({ ...dealCollection });
       setCollectionError('');
       setCollectionDialog(true);
     } else {
@@ -696,18 +708,46 @@ const WorkOrderForm = () => {
             endDate: t.endDate || null,
             assigneeIds: (t.assigneeIds || []).slice(0, 1),
             helperIds: t.helperIds || [],
+            rentalLabours: (t.rentalLabours || []).filter(r => (r.name || '').trim()),
+            rentalVehicles: (t.rentalVehicles || []).filter(r => (r.description || '').trim()),
             status: t.status || 'not_started',
             notes: t.notes || null,
           })),
       };
+      const billable = form.tasks.filter(t => taskHasBillableContent(t));
 
-      if (isEdit) {
-        await apiService.updateWorkOrder(id, payload);
-        navigate(`/erp/work-orders/view/${id}`);
+      const targetId = isEdit ? id : createdId;
+      let woId = targetId;
+      if (targetId) {
+        await apiService.updateWorkOrder(targetId, payload);
       } else {
-        await apiService.createWorkOrder(payload);
-        navigate('/erp/work-orders');
+        const created = await apiService.createWorkOrder(payload);
+        woId = created?.data?.id;
+        setCreatedId(woId || null);
       }
+
+      // A fleet vehicle is booked through the same check as "Assign to driver" (double bookings, papers, licence).
+      if (woId && billable.some(t => (t.vehicleId || null) !== (t.origVehicleId || null))) {
+        const saved = await apiService.getWorkOrder(woId);
+        const savedTasks = [...(saved?.data?.tasks || [])].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0) || a.id - b.id);
+        const failures = [];
+        for (let i = 0; i < billable.length; i += 1) {
+          const t = billable[i];
+          const st = savedTasks[i];
+          if (!st || (t.vehicleId || null) === (t.origVehicleId || null)) continue;
+          try {
+            await apiService.updateWorkOrderTaskAssignment(woId, st.id, (t.assigneeIds || [])[0] || null, { vehicleId: t.vehicleId || null, overrideReason: t.vehicleOverride || undefined });
+          } catch (e) {
+            failures.push(`Task ${i + 1}: ${e.message}`);
+          }
+        }
+        if (failures.length) {
+          setError(`The work order was saved, but the vehicle was not booked. ${failures.join(' ')} Fix it below and save again.`);
+          if (!isEdit) navigate(`/erp/work-orders/edit/${woId}`, { replace: true });
+          return;
+        }
+      }
+      navigate(isEdit ? `/erp/work-orders/view/${id}` : '/erp/work-orders');
     } catch (err) {
       setError(err.message || 'Failed to save work order');
     } finally {
@@ -1168,7 +1208,7 @@ const WorkOrderForm = () => {
                               size="small"
                               color="warning"
                               onClick={() => {
-                                setCollectionFields({ pickup_location: '', pickup_contact_name: '', pickup_contact_number: '' });
+                                setCollectionFields({ ...dealCollection });
                                 setCollectionError('');
                                 pendingDriverId.current = drawerTask.assigneeIds || [];
                                 setCollectionDialog(true);
@@ -1186,6 +1226,46 @@ const WorkOrderForm = () => {
                         </Alert>
                       );
                     })()}
+                    <PickupVehiclePicker
+                      value={drawerTask.vehicleId}
+                      date={drawerTask.startDate || new Date().toISOString().slice(0, 10)}
+                      driverId={(drawerTask.assigneeIds || [])[0]}
+                      overrideReason={drawerTask.vehicleOverride}
+                      onOverrideChange={v => setDrawerField('vehicleOverride', v)}
+                      onChange={vid => setDrawerField('vehicleId', vid)}
+                    />
+                    <Box>
+                      <Stack direction="row" alignItems="center" justifyContent="space-between" mb={0.75}>
+                        <Typography variant="caption" color="text.secondary" fontWeight={600}>
+                          Rental vehicles (not in the fleet)
+                        </Typography>
+                        <Button size="small" onClick={() => setDrawerField('rentalVehicles', [...(drawerTask.rentalVehicles || []), { description: '', plate: '', supplier: '' }])}>Add rental vehicle</Button>
+                      </Stack>
+                      {(drawerTask.rentalVehicles || []).map((r, i) => (
+                        <Stack key={i} direction="row" spacing={1} mb={1}>
+                          <TextField size="small" sx={{ flex: 2 }} label="Vehicle (e.g. 3-ton pickup)" value={r.description || ''} onChange={e => setDrawerField('rentalVehicles', drawerTask.rentalVehicles.map((x, j) => (j === i ? { ...x, description: e.target.value } : x)))} />
+                          <TextField size="small" sx={{ flex: 1 }} label="Plate no." value={r.plate || ''} onChange={e => setDrawerField('rentalVehicles', drawerTask.rentalVehicles.map((x, j) => (j === i ? { ...x, plate: e.target.value } : x)))} />
+                          <TextField size="small" sx={{ flex: 1 }} label="Rented from" value={r.supplier || ''} onChange={e => setDrawerField('rentalVehicles', drawerTask.rentalVehicles.map((x, j) => (j === i ? { ...x, supplier: e.target.value } : x)))} />
+                          <Button size="small" color="error" onClick={() => setDrawerField('rentalVehicles', drawerTask.rentalVehicles.filter((_, j) => j !== i))}>Remove</Button>
+                        </Stack>
+                      ))}
+                    </Box>
+                    <Box>
+                      <Stack direction="row" alignItems="center" justifyContent="space-between" mb={0.75}>
+                        <Typography variant="caption" color="text.secondary" fontWeight={600}>
+                          Rental labour (not ERP users)
+                        </Typography>
+                        <Button size="small" onClick={() => setDrawerField('rentalLabours', [...(drawerTask.rentalLabours || []), { name: '', phone: '', company: '' }])}>Add rental labour</Button>
+                      </Stack>
+                      {(drawerTask.rentalLabours || []).map((r, i) => (
+                        <Stack key={i} direction="row" spacing={1} mb={1}>
+                          <TextField size="small" sx={{ flex: 2 }} label="Name" value={r.name || ''} onChange={e => setDrawerField('rentalLabours', drawerTask.rentalLabours.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
+                          <TextField size="small" sx={{ flex: 1 }} label="Phone" value={r.phone || ''} onChange={e => setDrawerField('rentalLabours', drawerTask.rentalLabours.map((x, j) => (j === i ? { ...x, phone: sanitizePhoneInput(e.target.value) } : x)))} />
+                          <TextField size="small" sx={{ flex: 1 }} label="Supplied by" value={r.company || ''} onChange={e => setDrawerField('rentalLabours', drawerTask.rentalLabours.map((x, j) => (j === i ? { ...x, company: e.target.value } : x)))} />
+                          <Button size="small" color="error" onClick={() => setDrawerField('rentalLabours', drawerTask.rentalLabours.filter((_, j) => j !== i))}>Remove</Button>
+                        </Stack>
+                      ))}
+                    </Box>
                     <Box>
                       <Typography variant="caption" color="text.secondary" fontWeight={600} display="block" mb={0.75}>
                         Task status

@@ -34,7 +34,7 @@ import LocationPickerDialog from '../../../components/LocationPickerDialog';
 import TaskStatusSegments, { taskStatusColor } from './TaskStatusSegments';
 import { buildBillCreateUrl, getWorkOrderPurchaseBills } from '../../../utils/purchaseBills';
 import DealRequirementsBanner from './DealRequirementsBanner';
-import PickupNoteDialog from '../../../components/erp/PickupNoteDialog';
+import PickupNoteDialog from '../../../components/erp/PickupNoteDialog';
 import { baseCurrency } from '../../../utils/currency';
 
 const WO_STATUS_COLORS = {
@@ -145,6 +145,13 @@ const SortableTaskCard = ({ task, idx, tasks, workOrderId, onStatusUpdated, onNo
       return name && helperIdSet.has(u.id) ? `${name} (helper)` : name;
     })
     .filter(Boolean);
+  // Rented labour (not ERP users) is listed with the team.
+  (Array.isArray(task.rental_labours) ? task.rental_labours : []).forEach(r => {
+    if (r?.name) assigneeNames.push(`${r.name} (rental labour${r.company ? `, ${r.company}` : ''})`);
+  });
+  const rentalVehicleText = (Array.isArray(task.rental_vehicles) ? task.rental_vehicles : [])
+    .map(r => [r.description, r.plate, r.supplier ? `from ${r.supplier}` : ''].filter(Boolean).join(' · '))
+    .filter(Boolean);
 
   const initialsOf = (name) => name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
 
@@ -242,6 +249,9 @@ const SortableTaskCard = ({ task, idx, tasks, workOrderId, onStatusUpdated, onNo
                     </Stack>
                   ))}
                 </Stack>
+              )}
+              {rentalVehicleText.length > 0 && (
+                <Typography variant="caption" color="text.secondary">Rental vehicle: {rentalVehicleText.join(', ')}</Typography>
               )}
               {(task.start_date || task.end_date) && (
                 <Stack direction="row" alignItems="center" spacing={0.5}>

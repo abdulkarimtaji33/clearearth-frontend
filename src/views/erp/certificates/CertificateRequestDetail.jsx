@@ -94,6 +94,7 @@ const CertificateRequestDetail = () => {
     setEditForm({
       dealId: request.deal_id || '',
       companyName: request.company_name || '',
+      companyAddress: request.company_address || '',
       contactPerson: request.contact_person || '',
       contactNo: request.contact_no || '',
       contactEmail: request.contact_email || '',
@@ -139,6 +140,7 @@ const CertificateRequestDetail = () => {
       const res = await apiService.updateCertificateRequest(id, {
         dealId: editForm.dealId,
         companyName: editForm.companyName.trim(),
+        companyAddress: (editForm.companyAddress || '').trim(),
         contactPerson: editForm.contactPerson.trim(),
         contactNo: editForm.contactNo.trim(),
         contactEmail: editForm.contactEmail.trim(),
@@ -293,6 +295,7 @@ const CertificateRequestDetail = () => {
               <TextField fullWidth label="Company Name" value={editForm.companyName} onChange={setEditField('companyName')} />
               <TextField fullWidth label="Contact Person" value={editForm.contactPerson} onChange={setEditField('contactPerson')} />
             </Stack>
+            <TextField fullWidth label="Company Address (printed on the certificate)" value={editForm.companyAddress || ''} onChange={setEditField('companyAddress')} inputProps={{ maxLength: 500 }} />
             <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
               <TextField fullWidth label="Contact No." value={editForm.contactNo} onChange={setEditField('contactNo')} />
               <TextField fullWidth type="email" label="Contact Email" value={editForm.contactEmail} onChange={setEditField('contactEmail')} />

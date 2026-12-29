@@ -32,7 +32,7 @@ const PHOTO_STAGES = [
 ];
 
 const emptyForm = () => ({
-  companyName: '', contactPerson: '', contactNo: '', contactEmail: '',
+  companyName: '', companyAddress: '', contactPerson: '', contactNo: '', contactEmail: '',
   collectionDate: '', grnId: '', grnNo: '', materialWasteDetails: '',
   totalWeightQuantity: '', uom: '', invoiceNo: '', certificateTypes: [],
 });
@@ -110,6 +110,7 @@ const CertificateRequestForm = () => {
       if (autofillRes?.success) {
         setForm({
           companyName: autofillRes.data.companyName || '',
+          companyAddress: autofillRes.data.companyAddress || '',
           contactPerson: autofillRes.data.contactPerson || '',
           contactNo: autofillRes.data.contactNo || '',
           contactEmail: autofillRes.data.contactEmail || '',
@@ -224,6 +225,7 @@ const CertificateRequestForm = () => {
     const payload = {
       dealId: selectedDeal.id,
       companyName: form.companyName.trim(),
+      companyAddress: form.companyAddress.trim() || undefined,
       contactPerson: form.contactPerson.trim(),
       contactNo: form.contactNo.trim(),
       contactEmail: form.contactEmail.trim(),
@@ -358,6 +360,11 @@ const CertificateRequestForm = () => {
                     helperText={submitAttempted ? fieldErrors.contactPerson : ' '}
                   />
                 </Stack>
+                <TextField
+                  fullWidth label="Company Address (printed on the certificate)" value={form.companyAddress} onChange={set('companyAddress')}
+                  inputProps={{ maxLength: 500 }}
+                  helperText="Filled from the client record; correct it here if needed."
+                />
                 <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
                   <TextField
                     fullWidth required label="Contact No." value={form.contactNo} onChange={set('contactNo')}

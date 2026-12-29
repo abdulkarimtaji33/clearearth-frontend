@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { Box, CircularProgress, Alert, Typography } from '@mui/material';
+import { Navigate } from 'react-router';
 import { useAuth } from '../../../context/AuthContext';
 import { useSocket } from '../../../context/SocketContext';
 import apiService from '../../../services/api';
@@ -121,6 +122,8 @@ const DashboardRouter = () => {
   const { hasPermission } = useAuth();
   const hasDashboard = VARIANTS.some(([perm]) => hasPermission(perm));
   if (!hasDashboard && hasPermission('warehouse.read')) {
+    // Without the inventory dashboard permission (the IT Technician) they go straight to the material list.
+    if (!hasPermission('warehouse.dashboard')) return <Navigate to="/erp/warehouse" replace />;
     return (
       <PageContainer title="Dashboard" description="Material tracking overview">
         <Box mb={3}>

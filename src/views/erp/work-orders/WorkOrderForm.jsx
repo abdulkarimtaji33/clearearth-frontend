@@ -1242,12 +1242,14 @@ const WorkOrderForm = () => {
                         <Button size="small" onClick={() => setDrawerField('rentalVehicles', [...(drawerTask.rentalVehicles || []), { description: '', plate: '', supplier: '' }])}>Add rental vehicle</Button>
                       </Stack>
                       {(drawerTask.rentalVehicles || []).map((r, i) => (
-                        <Stack key={i} direction="row" spacing={1} mb={1}>
-                          <TextField size="small" sx={{ flex: 2 }} label="Vehicle (e.g. 3-ton pickup)" value={r.description || ''} onChange={e => setDrawerField('rentalVehicles', drawerTask.rentalVehicles.map((x, j) => (j === i ? { ...x, description: e.target.value } : x)))} />
-                          <TextField size="small" sx={{ flex: 1 }} label="Plate no." value={r.plate || ''} onChange={e => setDrawerField('rentalVehicles', drawerTask.rentalVehicles.map((x, j) => (j === i ? { ...x, plate: e.target.value } : x)))} />
-                          <TextField size="small" sx={{ flex: 1 }} label="Rented from" value={r.supplier || ''} onChange={e => setDrawerField('rentalVehicles', drawerTask.rentalVehicles.map((x, j) => (j === i ? { ...x, supplier: e.target.value } : x)))} />
-                          <Button size="small" color="error" onClick={() => setDrawerField('rentalVehicles', drawerTask.rentalVehicles.filter((_, j) => j !== i))}>Remove</Button>
-                        </Stack>
+                        <Box key={i} sx={{ p: 1.25, mb: 1, border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
+                          <TextField size="small" fullWidth sx={{ mb: 1 }} label="Vehicle (e.g. 3-ton pickup)" value={r.description || ''} onChange={e => setDrawerField('rentalVehicles', drawerTask.rentalVehicles.map((x, j) => (j === i ? { ...x, description: e.target.value } : x)))} />
+                          <Stack direction="row" spacing={1} alignItems="center">
+                            <TextField size="small" sx={{ flex: 1 }} label="Plate no." value={r.plate || ''} onChange={e => setDrawerField('rentalVehicles', drawerTask.rentalVehicles.map((x, j) => (j === i ? { ...x, plate: e.target.value } : x)))} />
+                            <TextField size="small" sx={{ flex: 1 }} label="Rented from" value={r.supplier || ''} onChange={e => setDrawerField('rentalVehicles', drawerTask.rentalVehicles.map((x, j) => (j === i ? { ...x, supplier: e.target.value } : x)))} />
+                            <Button size="small" color="error" onClick={() => setDrawerField('rentalVehicles', drawerTask.rentalVehicles.filter((_, j) => j !== i))}>Remove</Button>
+                          </Stack>
+                        </Box>
                       ))}
                     </Box>
                     <Box>
@@ -1258,12 +1260,14 @@ const WorkOrderForm = () => {
                         <Button size="small" onClick={() => setDrawerField('rentalLabours', [...(drawerTask.rentalLabours || []), { name: '', phone: '', company: '' }])}>Add rental labour</Button>
                       </Stack>
                       {(drawerTask.rentalLabours || []).map((r, i) => (
-                        <Stack key={i} direction="row" spacing={1} mb={1}>
-                          <TextField size="small" sx={{ flex: 2 }} label="Name" value={r.name || ''} onChange={e => setDrawerField('rentalLabours', drawerTask.rentalLabours.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
-                          <TextField size="small" sx={{ flex: 1 }} label="Phone" value={r.phone || ''} onChange={e => setDrawerField('rentalLabours', drawerTask.rentalLabours.map((x, j) => (j === i ? { ...x, phone: sanitizePhoneInput(e.target.value) } : x)))} />
-                          <TextField size="small" sx={{ flex: 1 }} label="Supplied by" value={r.company || ''} onChange={e => setDrawerField('rentalLabours', drawerTask.rentalLabours.map((x, j) => (j === i ? { ...x, company: e.target.value } : x)))} />
-                          <Button size="small" color="error" onClick={() => setDrawerField('rentalLabours', drawerTask.rentalLabours.filter((_, j) => j !== i))}>Remove</Button>
-                        </Stack>
+                        <Box key={i} sx={{ p: 1.25, mb: 1, border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
+                          <TextField size="small" fullWidth sx={{ mb: 1 }} label="Name" value={r.name || ''} onChange={e => setDrawerField('rentalLabours', drawerTask.rentalLabours.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
+                          <Stack direction="row" spacing={1} alignItems="center">
+                            <TextField size="small" sx={{ flex: 1 }} label="Phone" value={r.phone || ''} onChange={e => setDrawerField('rentalLabours', drawerTask.rentalLabours.map((x, j) => (j === i ? { ...x, phone: sanitizePhoneInput(e.target.value) } : x)))} />
+                            <TextField size="small" sx={{ flex: 1 }} label="Supplied by" value={r.company || ''} onChange={e => setDrawerField('rentalLabours', drawerTask.rentalLabours.map((x, j) => (j === i ? { ...x, company: e.target.value } : x)))} />
+                            <Button size="small" color="error" onClick={() => setDrawerField('rentalLabours', drawerTask.rentalLabours.filter((_, j) => j !== i))}>Remove</Button>
+                          </Stack>
+                        </Box>
                       ))}
                     </Box>
                     <Box>

@@ -305,7 +305,7 @@ const WarehouseTracking = () => {
   const conditionOpts = tags.filter((t) => t.tag_group === 'condition').map((t) => ({ value: t.id, label: t.name }));
   const tagOpts = tags.filter((t) => t.tag_group !== 'condition').map((t) => ({ value: t.id, label: t.name + ' \u00b7 ' + TAG_GROUP_LABELS[t.tag_group] }));
   const holdOpts = [{ value: '1', label: 'Blocked only' }];
-  const handoverOpts = [{ value: 'me', label: 'Handed over to me' }, { value: 'any', label: 'Handed over to a technician' }, { value: 'none', label: 'Not handed over' }];
+  const handoverOpts = [{ value: 'for_it', label: 'Marked for IT technician (not handed over yet)' }, { value: 'me', label: 'Handed over to me' }, { value: 'any', label: 'Handed over to a technician' }, { value: 'none', label: 'Not handed over' }];
   const optLabel = (opts, v) => opts.find((o) => String(o.value) === String(v))?.label || String(v);
   const filterChips = [
     grnFilter && { key: 'grn', label: 'GRN', value: grnFilter.label, onDelete: () => { setGrnFilter(null); setPage(0); } },

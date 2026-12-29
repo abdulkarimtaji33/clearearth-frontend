@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   Box, Typography, Button, Stack, Paper, TextField, MenuItem, IconButton,
-  Alert, CircularProgress, Divider, Chip, FormControlLabel, Checkbox,
+  Alert, CircularProgress, Divider, Chip, FormControlLabel, Checkbox, Switch,
 } from '@mui/material';
 import { alpha, useTheme } from '@mui/material/styles';
 import { IconPlus, IconTrash, IconArrowLeft, IconUpload, IconPackage, IconHammer } from '@tabler/icons-react';
@@ -16,7 +16,7 @@ import useScrollToNewRow from '../../../utils/useScrollToNewRow';
 
 const emptyItem = () => ({
   itemName: '', materialTypeId: '', quantity: '', unitOfMeasure: 'kg',
-  make: '', model: '', serialNumber: '', units: '', notes: '', images: [],
+  make: '', model: '', serialNumber: '', units: '', notes: '', forItTechnician: false, images: [],
 });
 
 const GrnForm = () => {
@@ -100,6 +100,7 @@ const GrnForm = () => {
                   serialNumber: it.serial_number || '',
                   units: it.units != null ? String(it.units) : '',
                   notes: it.notes || '',
+                  forItTechnician: Boolean(it.for_it_technician),
                   images: (it.images || []).map((img) => ({
                     imageUrl: img.image_url,
                     originalName: img.original_name,
@@ -192,6 +193,7 @@ const GrnForm = () => {
         serialNumber: it.serialNumber?.trim() || undefined,
         units: it.units !== '' && it.units != null ? parseInt(it.units, 10) : undefined,
         notes: it.notes || undefined,
+        forItTechnician: Boolean(it.forItTechnician),
         images: (it.images || []).map((img) => ({
           imageUrl: img.imageUrl,
           originalName: img.originalName,
@@ -458,6 +460,11 @@ const GrnForm = () => {
                       onChange={(e) => updateItem(idx, 'units', e.target.value)}
                       sx={{ width: 150 }}
                       inputProps={{ min: 0, step: 1 }}
+                    />
+                    <FormControlLabel
+                      sx={{ m: 0, whiteSpace: 'nowrap' }}
+                      control={<Switch size="small" color="warning" checked={Boolean(it.forItTechnician)} onChange={(e) => updateItem(idx, 'forItTechnician', e.target.checked)} />}
+                      label={<Typography variant="body2" fontWeight={600}>For IT technician</Typography>}
                     />
                   </Stack>
                 </Box>

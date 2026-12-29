@@ -114,6 +114,7 @@ const WarehouseBatchView = () => {
               <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap">
                 <Typography variant="h4" fontWeight={800} sx={{ fontFamily: 'monospace' }}>{b.batch_code}</Typography>
                 <Chip label={b.status_label} color={STATUS_COLOR[b.status] || 'default'} sx={{ fontWeight: 700 }} />
+                {b.for_it_technician && !b.handover_to && <Chip label="For IT technician" color="warning" sx={{ fontWeight: 700 }} />}
                 {b.blocked && <Chip icon={<IconLock size={14} />} label="On hold" color="error" variant="outlined" sx={{ fontWeight: 700 }} />}
               </Stack>
               <Typography variant="body2" color="text.secondary">

@@ -460,6 +460,7 @@ const GrnView = () => {
                   <Typography variant="body2" fontWeight={700}>
                     {it.item_name}
                   </Typography>
+                  {it.for_it_technician ? <Chip label="For IT technician" size="small" color="warning" sx={{ mt: 0.5, fontWeight: 700, height: 20, fontSize: '0.68rem' }} /> : null}
                 </TableCell>
                 <TableCell>
                   {it.materialType?.display_name ? (

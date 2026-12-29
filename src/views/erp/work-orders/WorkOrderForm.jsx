@@ -1180,6 +1180,14 @@ const WorkOrderForm = () => {
                         <TextField {...params} label={isDriverTask ? 'Driver (one per task)' : 'Assigned to (one per task)'} sx={{ '& .MuiOutlinedInput-root': { borderRadius: 2 } }} />
                       )}
                     />
+                    <PickupVehiclePicker
+                      value={drawerTask.vehicleId}
+                      date={drawerTask.startDate || new Date().toISOString().slice(0, 10)}
+                      driverId={(drawerTask.assigneeIds || [])[0]}
+                      overrideReason={drawerTask.vehicleOverride}
+                      onOverrideChange={v => setDrawerField('vehicleOverride', v)}
+                      onChange={vid => setDrawerField('vehicleId', vid)}
+                    />
                     <Autocomplete
                       multiple
                       options={users.filter(u => !(drawerTask.assigneeIds || []).includes(u.id))}
@@ -1226,14 +1234,6 @@ const WorkOrderForm = () => {
                         </Alert>
                       );
                     })()}
-                    <PickupVehiclePicker
-                      value={drawerTask.vehicleId}
-                      date={drawerTask.startDate || new Date().toISOString().slice(0, 10)}
-                      driverId={(drawerTask.assigneeIds || [])[0]}
-                      overrideReason={drawerTask.vehicleOverride}
-                      onOverrideChange={v => setDrawerField('vehicleOverride', v)}
-                      onChange={vid => setDrawerField('vehicleId', vid)}
-                    />
                     <Box>
                       <Stack direction="row" alignItems="center" justifyContent="space-between" mb={0.75}>
                         <Typography variant="caption" color="text.secondary" fontWeight={600}>

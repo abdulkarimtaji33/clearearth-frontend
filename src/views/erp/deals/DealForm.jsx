@@ -51,9 +51,11 @@ import MaterialTypeSelect from '../../../components/erp/MaterialTypeSelect';
 import TermsOrderSelector from '../../../components/erp/TermsOrderSelector';
 import { phoneYup, sanitizePhoneInput, PHONE_MAX_DIGITS, PHONE_PLACEHOLDER, PHONE_HELP_TEXT } from '../../../utils/phone';
 import { useAuth } from '../../../context/AuthContext';
-import { formatStatusLabel } from '../../../utils/recordStatus';
+import { formatStatusLabel } from '../../../utils/recordStatus';
+
 import CurrencySelect from '../../../components/erp/CurrencySelect';
 import { baseCurrency } from '../../../utils/currency';
+import useScrollToNewRow from '../../../utils/useScrollToNewRow';
 
 const DEAL_APPROVAL_ELIGIBLE_STATUSES = ['new'];
 const DEAL_QUOTABLE_STATUSES = ['approved', 'quotation_sent', 'negotiation', 'won'];
@@ -259,6 +261,7 @@ const DealForm = () => {
   });
 
   const [lineItems, setLineItems] = useState([]);
+  useScrollToNewRow(lineItems.length);
   const [dealImages, setDealImages] = useState([]);
   const [subtotal, setSubtotal] = useState(0);
   const [vatAmount, setVatAmount] = useState(0);
@@ -2008,6 +2011,7 @@ const DealForm = () => {
                     <Stack spacing={2}>
                       {lineItems.map((item, index) => (
                         <Paper
+                          data-line-item
                           key={index}
                           variant="outlined"
                           sx={{ borderRadius: 2, p: 2.5, position: 'relative' }}

@@ -35,6 +35,7 @@ import { useAuth } from '../../../context/AuthContext';
 import { canChangeRecordStatus, formatStatusLabel } from '../../../utils/recordStatus';
 import CurrencySelect from '../../../components/erp/CurrencySelect';
 import { baseCurrency } from '../../../utils/currency';
+import useScrollToNewRow from '../../../utils/useScrollToNewRow';
 
 
 const QUOTABLE_DEAL_STATUSES = ['approved', 'quotation_sent', 'negotiation', 'won'];
@@ -80,6 +81,7 @@ const QuotationForm = () => {
   const setFieldValueRef = useRef(null);
   const valuesRef = useRef({});
   const [lineItems, setLineItems] = useState([]);
+  useScrollToNewRow(lineItems.length);
   const [dealMeta, setDealMeta] = useState({ vatPercentage: 5, dealType: 'offer_to_charge' });
   const [dropdowns, setDropdowns] = useState({ quotationStatus: [], unitsOfMeasure: [] });
   const [initialValues, setInitialValues] = useState({
@@ -587,7 +589,7 @@ const QuotationForm = () => {
                         </TableHead>
                         <TableBody>
                           {lineItems.map((row, idx) => (
-                            <TableRow key={idx}>
+                            <TableRow key={idx} data-line-item>
                               <TableCell>
                                 <Autocomplete
                                   size="small"

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Box, Button, IconButton, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { IconPlus, IconTrash } from '@tabler/icons-react';
+import useScrollToNewRow from '../../utils/useScrollToNewRow';
 
 export const emptyPickupNote = () => ({
   noteNumber: '', pickupDate: '', vehicleNo: '', referenceNo: '', pickupType: '', serviceType: '', serviceOffered: '',
@@ -22,6 +23,7 @@ const PickupNoteForm = ({ value, onChange, disabled = false }) => {
     />
   );
   const items = v.items || [];
+  useScrollToNewRow(items.length);
   const setItem = (i, patch) => set({ items: items.map((it, idx) => (idx === i ? { ...it, ...patch } : it)) });
   const total = items.reduce((s, it) => s + (Number(it.weightKg) || 0), 0);
 
@@ -55,7 +57,7 @@ const PickupNoteForm = ({ value, onChange, disabled = false }) => {
 
       <Typography variant="caption" fontWeight={800} color="primary" sx={{ pt: 1 }}>ITEMS</Typography>
       {items.map((it, i) => (
-        <Stack key={i} direction="row" spacing={1} alignItems="center">
+        <Stack key={i} data-line-item direction="row" spacing={1} alignItems="center">
           <Typography variant="body2" sx={{ width: 22 }}>{i + 1}</Typography>
           <TextField size="small" label="Item description" value={it.description || ''} disabled={disabled} sx={{ flex: 1 }} onChange={(e) => setItem(i, { description: e.target.value })} />
           <TextField size="small" label="Unit (nos)" value={it.unit || ''} disabled={disabled} sx={{ width: 90 }} onChange={(e) => setItem(i, { unit: e.target.value })} />

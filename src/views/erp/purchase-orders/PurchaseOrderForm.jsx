@@ -1,6 +1,8 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import {
   Box,
+  Checkbox,
+  FormControlLabel,
   Card,
   CardContent,
   Typography,
@@ -36,9 +38,11 @@ import CascadingAccountSelect from '../../../components/erp/CascadingAccountSele
 import { filterActiveByType } from '../../../utils/accountTree';
 import { useAuth } from '../../../context/AuthContext';
 import { canChangeRecordStatus, formatStatusLabel } from '../../../utils/recordStatus';
-import { billListPath } from '../../../utils/purchaseBills';
+import { billListPath } from '../../../utils/purchaseBills';
+
 import CurrencySelect from '../../../components/erp/CurrencySelect';
 import { baseCurrency } from '../../../utils/currency';
+import useScrollToNewRow from '../../../utils/useScrollToNewRow';
 
 
 const initialItem = () => ({
@@ -48,6 +52,7 @@ const initialItem = () => ({
   unitOfMeasure: '',
   price: '',
   total: '',
+  vatApplicable: true,
 });
 
 const quotationListPath = (companyId, supplierId) => {
@@ -85,6 +90,7 @@ const PurchaseOrderForm = () => {
   const valuesRef = useRef({});
   const [dropdowns, setDropdowns] = useState({ purchaseOrderStatus: [], unitsOfMeasure: [] });
   const [items, setItems] = useState([initialItem()]);
+  useScrollToNewRow(items.length);
   const [pdfLoading, setPdfLoading] = useState(false);
   const [expenseAccounts, setExpenseAccounts] = useState([]);
   const [tenantCompanyName, setTenantCompanyName] = useState('Clear Earth Recycling LLC');
@@ -162,6 +168,7 @@ const PurchaseOrderForm = () => {
               unitOfMeasure: it.unit_of_measure || it.productService?.unit_of_measure || '',
               price: String(it.price ?? ''),
               total: String(it.total ?? ''),
+              vatApplicable: !(it.vat_applicable === false || it.vat_applicable === 0),
             }))
           );
         } else {
@@ -201,6 +208,7 @@ const PurchaseOrderForm = () => {
           unitOfMeasure: it.unit_of_measure || it.productService?.unit_of_measure || '',
           price: String(it.unit_price ?? ''),
           total: String(it.line_total ?? ''),
+          vatApplicable: !(it.vat_applicable === false || it.vat_applicable === 0),
         }))
       );
     }
@@ -352,6 +360,7 @@ const PurchaseOrderForm = () => {
           unitOfMeasure: it.unitOfMeasure?.toString().trim() || null,
           price: String(it.price),
           total: String(it.total),
+          vatApplicable: it.vatApplicable !== false,
         })),
       };
       let savedPo;
@@ -679,12 +688,13 @@ const PurchaseOrderForm = () => {
                           <TableCell sx={{ fontWeight: 600 }}>UOM (Required)</TableCell>
                           <TableCell sx={{ fontWeight: 600 }}>Price (Required)</TableCell>
                           <TableCell sx={{ fontWeight: 600 }}>Total (Required)</TableCell>
+                          <TableCell sx={{ fontWeight: 600 }}>VAT</TableCell>
                           <TableCell width={60}></TableCell>
                         </TableRow>
                       </TableHead>
                       <TableBody>
                         {items.map((row, idx) => (
-                          <TableRow key={idx}>
+                          <TableRow key={idx} data-line-item>
                             <TableCell>
                               <Autocomplete
                                 size="small"
@@ -754,6 +764,20 @@ const PurchaseOrderForm = () => {
                                 disabled={isBillMode}
                                 sx={{ width: 100 }}
                                 inputProps={{ min: 0, step: 0.01 }}
+                              />
+                            </TableCell>
+                            <TableCell>
+                              <FormControlLabel
+                                sx={{ m: 0, whiteSpace: 'nowrap' }}
+                                control={(
+                                  <Checkbox
+                                    size="small"
+                                    checked={row.vatApplicable !== false}
+                                    disabled={isBillMode}
+                                    onChange={(e) => handleItemChange(idx, 'vatApplicable', e.target.checked)}
+                                  />
+                                )}
+                                label={<Typography variant="body2">{row.vatApplicable === false ? 'No VAT' : 'VAT applies'}</Typography>}
                               />
                             </TableCell>
                             <TableCell>

@@ -31,6 +31,7 @@ import { IconArrowLeft, IconFileInvoice, IconPlus, IconTrash } from '@tabler/ico
 import PageContainer from '../../../components/container/PageContainer';
 import UomSelectField from '../../../components/erp/UomSelectField';
 import apiService from '../../../services/api';
+import useScrollToNewRow from '../../../utils/useScrollToNewRow';
 
 const num = (v) => {
   const n = parseFloat(String(v).replace(/,/g, ''));
@@ -59,6 +60,7 @@ const ProformaInvoiceCreate = () => {
   const [dueDate, setDueDate] = useState('');
   const [remarks, setRemarks] = useState('');
   const [items, setItems] = useState([]);
+  useScrollToNewRow(items.length);
   const [vatPercentage, setVatPercentage] = useState(0);
   const [duplicates, setDuplicates] = useState([]);
   const [dropdowns, setDropdowns] = useState({ unitsOfMeasure: [] });
@@ -369,7 +371,7 @@ const ProformaInvoiceCreate = () => {
                       products.find((p) => p.id === row.productServiceId || String(p.id) === String(row.productServiceId)) ||
                       null;
                     return (
-                      <TableRow key={row.key || idx}>
+                      <TableRow key={row.key || idx} data-line-item>
                         <TableCell>
                           <Stack spacing={1}>
                             <Autocomplete

@@ -20,8 +20,10 @@ import {
   loadStoredOptions,
   saveStoredOptions,
   mergeSelectOptions,
-} from '../../../constants/expenseFormOptions';
+} from '../../../constants/expenseFormOptions';
+
 import { baseCurrency } from '../../../utils/currency';
+import useScrollToNewRow from '../../../utils/useScrollToNewRow';
 
 const fmt = (n) => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const EMPTY_LINE = { accountId: '', debit: '', credit: '', description: '' };
@@ -39,6 +41,7 @@ const JournalEntryCreate = () => {
   const [autoReverse, setAutoReverse] = useState(false);
   const [reverseDate, setReverseDate] = useState('');
   const [lines, setLines] = useState([{ ...EMPTY_LINE }, { ...EMPTY_LINE }]);
+  useScrollToNewRow(lines.length);
   const [customPaidTo, setCustomPaidTo] = useState(() => loadStoredOptions(PAID_TO_STORAGE_KEY));
   const [customReceivedFrom, setCustomReceivedFrom] = useState(() => loadStoredOptions(RECEIVED_FROM_STORAGE_KEY));
 
@@ -197,7 +200,7 @@ const JournalEntryCreate = () => {
               </TableHead>
               <TableBody>
                 {lines.map((line, i) => (
-                  <TableRow key={i}>
+                  <TableRow key={i} data-line-item>
                     <TableCell sx={{ minWidth: 260, verticalAlign: 'top', pt: 1.5 }}>
                       <CascadingAccountSelect
                         accounts={accounts}

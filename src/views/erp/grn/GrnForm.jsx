@@ -12,6 +12,7 @@ import apiService from '../../../services/api';
 import MaterialTypeSelect from '../../../components/erp/MaterialTypeSelect';
 import GrnEvidenceThumbs from './GrnEvidenceThumbs';
 import StorageFacilitySelect from '../../../components/erp/StorageFacilitySelect';
+import useScrollToNewRow from '../../../utils/useScrollToNewRow';
 
 const emptyItem = () => ({
   itemName: '', materialTypeId: '', quantity: '', unitOfMeasure: 'kg',
@@ -33,6 +34,7 @@ const GrnForm = () => {
   const [disposedWithout, setDisposedWithout] = useState(false);
   const [driverComment, setDriverComment] = useState('');
   const [items, setItems] = useState([emptyItem()]);
+  useScrollToNewRow(items.length);
   const [materialTypes, setMaterialTypes] = useState([]);
   const [unitsOfMeasure, setUnitsOfMeasure] = useState([]);
   const [uploadingIdx, setUploadingIdx] = useState(null);
@@ -348,6 +350,7 @@ const GrnForm = () => {
           <Stack spacing={2}>
             {items.map((it, idx) => (
               <Paper
+                data-line-item
                 key={idx}
                 elevation={0}
                 sx={{

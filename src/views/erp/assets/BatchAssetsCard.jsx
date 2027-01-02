@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, Box, Button, LinearProgress, Paper, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material';
-import { IconDeviceLaptop, IconPlus } from '@tabler/icons-react';
+import { IconDeviceLaptop, IconFileSpreadsheet, IconPlus } from '@tabler/icons-react';
+import AssetImportDialog from './AssetImportDialog';
 import { useNavigate } from 'react-router';
 import apiService from '../../../services/api';
 import { useAuth } from '../../../context/AuthContext';
@@ -15,6 +16,7 @@ const BatchAssetsCard = ({ batchId, version }) => {
   const canCreate = hasPermission('assets.create');
   const [data, setData] = useState(null);
   const [open, setOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [error, setError] = useState('');
 
   const load = useCallback(async () => {
@@ -51,9 +53,14 @@ const BatchAssetsCard = ({ batchId, version }) => {
             </Typography>
           </Box>
           {canCreate && (
-            <Button variant="contained" size="large" startIcon={<IconPlus size={18} />} disabled={!data.canRecord} onClick={() => setOpen(true)} sx={{ borderRadius: 2 }}>
-              Record asset
-            </Button>
+            <Stack direction="row" spacing={1}>
+              <Button variant="outlined" size="large" startIcon={<IconFileSpreadsheet size={18} />} disabled={!data.canRecord} onClick={() => setImportOpen(true)} sx={{ borderRadius: 2 }}>
+                Import from Excel
+              </Button>
+              <Button variant="contained" size="large" startIcon={<IconPlus size={18} />} disabled={!data.canRecord} onClick={() => setOpen(true)} sx={{ borderRadius: 2 }}>
+                Record asset
+              </Button>
+            </Stack>
           )}
         </Stack>
         <LinearProgress variant="determinate" value={percent} sx={{ mt: 1.5, height: 8, borderRadius: 4 }} />
@@ -81,6 +88,7 @@ const BatchAssetsCard = ({ batchId, version }) => {
           </Table>
         </Box>
       )}
+      <AssetImportDialog open={importOpen} batchId={batchId} onClose={() => setImportOpen(false)} onDone={load} />
       <AssetForm open={open} batchId={batchId} batch={data} onClose={() => setOpen(false)} onSaved={load} />
     </Paper>
   );

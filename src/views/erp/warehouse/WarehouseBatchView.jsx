@@ -222,7 +222,7 @@ const WarehouseBatchView = () => {
             <Paper variant="outlined" sx={{ borderRadius: 3, overflow: 'hidden' }}>
               <Typography variant="subtitle2" fontWeight={800} sx={{ p: 2, pb: 1 }}>History</Typography>
               <Box sx={{ overflowX: 'auto' }}>
-              <Table size="small" sx={{ minWidth: 760 }}>
+              <Table size="small" sx={{ minWidth: 600 }}>
                 <TableHead><TableRow>{['When', 'What', 'Quantity', 'Status', 'Location', 'By', 'Notes'].map((h) => <TableCell key={h} sx={{ fontWeight: 700, fontSize: '0.7rem', textTransform: 'uppercase', color: 'text.secondary' }}>{h}</TableCell>)}</TableRow></TableHead>
                 <TableBody>
                   {(b.movements || []).map((m) => (

@@ -8,6 +8,9 @@ import { useAuth } from '../../../context/AuthContext';
 import AssetForm from './AssetForm';
 import { GradeChip, StatusChip } from './assetShared';
 
+// The Excel import is built but switched off for now; set to true to show the button.
+const SHOW_EXCEL_IMPORT = false;
+
 /** "Assets from this batch" on the material tracking batch page: progress, the recorded units and "Record asset". */
 const BatchAssetsCard = ({ batchId, version }) => {
   const navigate = useNavigate();
@@ -54,9 +57,11 @@ const BatchAssetsCard = ({ batchId, version }) => {
           </Box>
           {canCreate && (
             <Stack direction="row" spacing={1}>
-              <Button variant="outlined" size="large" startIcon={<IconFileSpreadsheet size={18} />} disabled={!data.canRecord} onClick={() => setImportOpen(true)} sx={{ borderRadius: 2 }}>
+              {SHOW_EXCEL_IMPORT && (
+                <Button variant="outlined" size="large" startIcon={<IconFileSpreadsheet size={18} />} disabled={!data.canRecord} onClick={() => setImportOpen(true)} sx={{ borderRadius: 2 }}>
                 Import from Excel
               </Button>
+              )}
               <Button variant="contained" size="large" startIcon={<IconPlus size={18} />} disabled={!data.canRecord} onClick={() => setOpen(true)} sx={{ borderRadius: 2 }}>
                 Record asset
               </Button>

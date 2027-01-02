@@ -1516,7 +1516,7 @@ const DealView = () => {
         {hasPermission('grn.read') && relatedGrns.length > 0 && (
           <SectionCard id="sec-grn-reports">
             <CardContent sx={{ p: { xs: 2.5, sm: 3.5 } }}>
-              <SectionHeader icon={IconFileDownload} title="GRN Reports" subtitle="Goods receipt notes recorded against this deal" />
+              <SectionHeader icon={IconFileDownload} title="GRN Reports" subtitle="Goods receipt notes recorded against this deal: open one to see its items, or download the report" />
               <Divider sx={{ mb: 2.5 }} />
               <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
                 <Table size="small">
@@ -1525,7 +1525,7 @@ const DealView = () => {
                       <TableCell sx={{ fontWeight: 700 }}>GRN No.</TableCell>
                       <TableCell sx={{ fontWeight: 700 }}>Date</TableCell>
                       <TableCell sx={{ fontWeight: 700 }}>Status</TableCell>
-                      <TableCell align="right">Report</TableCell>
+                      <TableCell align="right">GRN</TableCell>
                     </TableRow>
                   </TableHead>
                   <TableBody>
@@ -1542,6 +1542,9 @@ const DealView = () => {
                           />
                         </TableCell>
                         <TableCell align="right">
+                          <Button size="small" onClick={() => navigate(`/erp/grn/view/${g.id}`)}>
+                            View
+                          </Button>
                           <Button
                             size="small"
                             startIcon={downloadingGrnId === g.id ? <CircularProgress size={14} /> : <IconFileDownload size={14} />}

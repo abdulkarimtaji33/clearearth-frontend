@@ -2,10 +2,12 @@
  * Permission-based visibility for sidebar items (shared by SidebarItems and NavCollapse).
  *   permission : must hold it
  *   anyOf      : must hold at least one
+ *   requires   : ALSO required on top of permission / anyOf (e.g. the Operations menu switch)
  *   neither    : always visible
  * A parent is visible when it passes its own gate AND (has no children OR at least one child is visible).
  */
 export function isLeafAllowed(item, hasPermission) {
+  if (item.requires && !hasPermission(item.requires)) return false;
   if (item.permission) return hasPermission(item.permission);
   if (item.anyOf?.length) return item.anyOf.some((p) => hasPermission(p));
   return true;

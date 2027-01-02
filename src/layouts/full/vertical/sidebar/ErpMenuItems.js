@@ -139,10 +139,11 @@ const ErpMenuItems = [
 
   // ─── Operations ─────────────────────────────────────────────────────────────
   heading('Operations'),
-  item('GRN', '/erp/grn', IconPackage, { permission: 'grn.read' }),
-  item('Outbound', '/erp/outbound', IconTruckDelivery, { permission: 'outbound.read' }),
-  item('Inventory (Material Tracking)', '/erp/warehouse', IconBoxSeam, { anyOf: ['warehouse.read', 'grn.read'] }),
-  item('Inventory Dashboard', '/erp/warehouse/dashboard', IconChartBar, { anyOf: ['warehouse.dashboard'] }),
+  // The Operations menu switch (operations.menu) is off for sales; their GRNs open from the deal page.
+  item('GRN', '/erp/grn', IconPackage, { permission: 'grn.read', requires: 'operations.menu' }),
+  item('Outbound', '/erp/outbound', IconTruckDelivery, { permission: 'outbound.read', requires: 'operations.menu' }),
+  item('Inventory (Material Tracking)', '/erp/warehouse', IconBoxSeam, { anyOf: ['warehouse.read', 'grn.read'], requires: 'operations.menu' }),
+  item('Inventory Dashboard', '/erp/warehouse/dashboard', IconChartBar, { anyOf: ['warehouse.dashboard'], requires: 'operations.menu' }),
   item('Assets', '/erp/assets', IconDeviceLaptop, { permission: 'assets.read' }),
   item('Work Orders', '/erp/work-orders', IconHammer, { permission: 'operations.read' }),
   item('Pickup Report', '/erp/pickup-report', IconClipboardCheck, { permission: 'operations.read' }),

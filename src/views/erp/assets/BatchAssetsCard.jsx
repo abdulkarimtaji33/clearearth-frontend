@@ -8,8 +8,8 @@ import { useAuth } from '../../../context/AuthContext';
 import AssetForm from './AssetForm';
 import { GradeChip, StatusChip } from './assetShared';
 
-// The Excel import is built but switched off for now; set to true to show the button.
-const SHOW_EXCEL_IMPORT = false;
+// Import many units of the batch from an Excel sheet. Set to false to hide the button.
+const SHOW_EXCEL_IMPORT = true;
 
 /** "Assets from this batch" on the material tracking batch page: progress, the recorded units and "Record asset". */
 const BatchAssetsCard = ({ batchId, version }) => {

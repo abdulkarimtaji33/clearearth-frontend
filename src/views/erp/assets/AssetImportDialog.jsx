@@ -15,16 +15,16 @@ const AssetImportDialog = ({ open, batchId, onClose, onDone }) => {
   const reset = () => { setFile(null); setReport(null); setError(''); setDoneMsg(''); if (fileRef.current) fileRef.current.value = ''; };
   const close = () => { reset(); onClose(); };
 
-  const downloadTemplate = async () => {
+  const downloadTemplate = async (sample = false) => {
     try {
       setError('');
       const token = apiService.getAuthToken();
-      const res = await fetch(`${apiService.baseURL}/assets/import-template`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+      const res = await fetch(`${apiService.baseURL}/assets/import-template${sample ? '?sample=1' : ''}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
       if (!res.ok) throw new Error('Could not download the template');
       const blob = await res.blob();
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'asset-import-template.xlsx';
+      a.download = sample ? 'asset-import-sample.xlsx' : 'asset-import-template.xlsx';
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -61,10 +61,13 @@ const AssetImportDialog = ({ open, batchId, onClose, onDone }) => {
       <DialogContent dividers>
         <Stack spacing={2}>
           <Typography variant="body2" color="text.secondary">
-            1. Download the template and fill one row per unit (Serial number and Grade A to D are required; every other column is optional, extra columns such as CPU or RAM are saved as specifications).
+            1. Download the blank template (or the sample file to see the format) and fill one row per unit. Serial number and Grade (A to D) are required; every other column is optional. Any extra column, such as CPU, RAM, IMEI or Ports, is saved as a detail of that unit, and a unit can leave the columns that do not apply empty. Different products can be in the same file.
             2. Choose the file and check it. 3. Import when no row has an error.
           </Typography>
-          <Box><Button variant="outlined" startIcon={<IconDownload size={18} />} onClick={downloadTemplate}>Download template</Button></Box>
+          <Stack direction="row" spacing={1.5} flexWrap="wrap" useFlexGap>
+            <Button variant="outlined" startIcon={<IconDownload size={18} />} onClick={() => downloadTemplate(false)}>Download blank template</Button>
+            <Button variant="outlined" color="secondary" startIcon={<IconDownload size={18} />} onClick={() => downloadTemplate(true)}>Download sample file (shows the format)</Button>
+          </Stack>
           <Stack direction="row" spacing={1.5} alignItems="center" flexWrap="wrap">
             <Button component="label" variant="outlined" startIcon={<IconFileSpreadsheet size={18} />} disabled={busy}>
               {file ? 'Change file' : 'Choose Excel file'}

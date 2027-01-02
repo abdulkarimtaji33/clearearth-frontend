@@ -20,8 +20,9 @@ const WarehouseBatchView = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const theme = useTheme();
-  const { hasPermission } = useAuth();
+  const { hasPermission, hasRole } = useAuth();
   const canWrite = hasPermission('warehouse.update') || hasPermission('grn.update');
+  const canHandover = hasPermission('warehouse.handover');
   const [b, setB] = useState(null);
   const [meta, setMeta] = useState({ statuses: {}, categories: {}, actions: {} });
   const [tags, setTags] = useState([]);
@@ -36,7 +37,7 @@ const WarehouseBatchView = () => {
   const [busy, setBusy] = useState(false);
   const [handoverDlg, setHandoverDlg] = useState(false);
   const [technicians, setTechnicians] = useState([]);
-  const [handoverForm, setHandoverForm] = useState({ technicianId: '', notes: '' });
+  const [handoverForm, setHandoverForm] = useState({ technicianId: '', quantity: '', notes: '' });
 
   const load = useCallback(async () => {
     try {
@@ -101,6 +102,10 @@ const WarehouseBatchView = () => {
   const addable = tags.filter((t) => !attachedIds.has(t.id));
   const conditionTags = tags.filter((t) => t.tag_group === 'condition' && t.name !== 'Pending Inspection');
   const total = Number(b.quantity);
+  // Once handed over, only the IT technician (and administrators) can change the material.
+  const locked = Boolean(b.handed_over) && !['it_technician', 'super_admin', 'admin', 'tenant_admin'].some(hasRole);
+  const canAct = canWrite && !locked;
+  const fullySplit = (b.children || []).length > 0 && Number(b.unallocated_quantity) <= 0;
   const groupTotal = groups.reduce((s, g) => s + (Number(g.quantity) || 0), 0);
   const actionKey = actionDlg?.action;
 
@@ -127,6 +132,7 @@ const WarehouseBatchView = () => {
         </Stack>
 
         {error && <Alert severity="error" sx={{ mb: 2, borderRadius: 2 }} onClose={() => setError('')}>{error}</Alert>}
+        {locked && <Alert severity="info" sx={{ mb: 2, borderRadius: 2 }}>{b.handoverUser ? `Handed over to ${nameOf(b.handoverUser)} on ${when(b.handover_at)}.` : 'This material was handed over to an IT Technician.'} Operations can no longer take action on it.</Alert>}
         {b.blocked && <Alert severity="warning" sx={{ mb: 2, borderRadius: 2 }}>This material is on customer hold. Only a manager can authorize processing or remove the hold tag.</Alert>}
         {b.data_destruction_required && <Alert severity="info" sx={{ mb: 2, borderRadius: 2 }}>Data destruction is required: it cannot be sold, transferred or refurbished until it has been destroyed.</Alert>}
 
@@ -154,11 +160,11 @@ const WarehouseBatchView = () => {
               <Typography variant="subtitle2" fontWeight={800} mb={1}>Tags</Typography>
               <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, mb: 1.5 }}>
                 {(b.tags || []).map((t) => (
-                  <TagChip key={t.id} tag={t} onDelete={!canWrite ? undefined : () => run(() => apiService.delete(`/warehouse/batches/${id}/tags/${t.id}`))} />
+                  <TagChip key={t.id} tag={t} onDelete={!canAct ? undefined : () => run(() => apiService.delete(`/warehouse/batches/${id}/tags/${t.id}`))} />
                 ))}
                 {!(b.tags || []).length && <Typography variant="body2" color="text.disabled">No tags</Typography>}
               </Box>
-              {canWrite && <Stack direction="row" spacing={1}>
+              {canAct && <Stack direction="row" spacing={1}>
                 <TextField select size="small" label="Add a tag" value={tagToAdd} onChange={(e) => setTagToAdd(e.target.value)} sx={{ minWidth: 260 }}>
                   {addable.map((t) => <MenuItem key={t.id} value={t.id}>{t.name} · {TAG_GROUP_LABELS[t.tag_group]}</MenuItem>)}
                 </TextField>
@@ -166,26 +172,29 @@ const WarehouseBatchView = () => {
               </Stack>}
             </Paper>
 
-            {canWrite && (
+            {canAct && (
             <Paper variant="outlined" sx={{ p: 2.5, borderRadius: 3, mb: 2.5 }}>
               <Stack direction="row" justifyContent="space-between" alignItems="center" mb={1.5} flexWrap="wrap" gap={1}>
                 <Typography variant="subtitle2" fontWeight={800}>What do you want to do with this material?</Typography>
                 <Stack direction="row" spacing={1}>
-                  <Button size="small" variant="outlined" color="secondary" startIcon={<IconUserCheck size={16} />} disabled={['sold', 'transferred', 'disposed', 'destroyed'].includes(b.status)} onClick={() => { setHandoverForm({ technicianId: b.handover_to || '', notes: '' }); setHandoverDlg(true); }} sx={{ borderRadius: 2 }}>
-                    {b.handover_to ? 'Hand over again' : 'Hand over to IT Technician'}
-                  </Button>
+                  {canHandover && !b.handover_to && (
+                    <Button size="small" variant="outlined" color="secondary" startIcon={<IconUserCheck size={16} />} disabled={['sold', 'transferred', 'disposed', 'destroyed'].includes(b.status) || Number(b.unallocated_quantity) <= 0} onClick={() => { setHandoverForm({ technicianId: '', quantity: String(Number(b.unallocated_quantity)), notes: '' }); setHandoverDlg(true); }} sx={{ borderRadius: 2 }}>
+                      Hand over to IT Technician
+                    </Button>
+                  )}
                   <Button size="small" variant="outlined" startIcon={<IconCut size={16} />} disabled={Number(b.unallocated_quantity) <= 0} onClick={() => { setGroups([{ category: 'refurbishable', quantity: '', location: '' }]); setSplitDlg(true); }} sx={{ borderRadius: 2 }}>
                     Split into groups
                   </Button>
                 </Stack>
               </Stack>
               <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-                {(b.available_actions || []).map((a) => (
+                {fullySplit && <Typography variant="body2" color="text.secondary">All units of this batch are in groups. Open a group below to act on it.</Typography>}
+                {!fullySplit && (b.available_actions || []).map((a) => (
                   <Button key={a} size="small" variant="contained" startIcon={<IconPlayerPlay size={14} />} onClick={() => { setForm({ quantity: '', location: '', notes: '', condition: '' }); setActionDlg({ action: a }); }} sx={{ borderRadius: 2 }}>
                     {meta.actions[a] || a}
                   </Button>
                 ))}
-                {!(b.available_actions || []).length && <Typography variant="body2" color="text.disabled">No further action: this material has reached its final outcome.</Typography>}
+                {!fullySplit && !(b.available_actions || []).length && <Typography variant="body2" color="text.disabled">No further action: this material has reached its final outcome.</Typography>}
               </Box>
             </Paper>
             )}
@@ -212,7 +221,8 @@ const WarehouseBatchView = () => {
 
             <Paper variant="outlined" sx={{ borderRadius: 3, overflow: 'hidden' }}>
               <Typography variant="subtitle2" fontWeight={800} sx={{ p: 2, pb: 1 }}>History</Typography>
-              <Table size="small">
+              <Box sx={{ overflowX: 'auto' }}>
+              <Table size="small" sx={{ minWidth: 760 }}>
                 <TableHead><TableRow>{['When', 'What', 'Quantity', 'Status', 'Location', 'By', 'Notes'].map((h) => <TableCell key={h} sx={{ fontWeight: 700, fontSize: '0.7rem', textTransform: 'uppercase', color: 'text.secondary' }}>{h}</TableCell>)}</TableRow></TableHead>
                 <TableBody>
                   {(b.movements || []).map((m) => (
@@ -223,11 +233,12 @@ const WarehouseBatchView = () => {
                       <TableCell>{m.to_status && m.to_status !== m.from_status ? `${meta.statuses[m.from_status] || '—'} → ${meta.statuses[m.to_status] || m.to_status}` : '—'}</TableCell>
                       <TableCell>{m.to_location && m.to_location !== m.from_location ? `${m.from_location || '—'} → ${m.to_location}` : (m.to_location || '—')}</TableCell>
                       <TableCell>{nameOf(m.user)}</TableCell>
-                      <TableCell>{m.notes || ''}</TableCell>
+                      <TableCell sx={{ minWidth: 200, whiteSpace: 'normal', wordBreak: 'break-word' }}>{m.notes || ''}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
               </Table>
+              </Box>
             </Paper>
           </Grid>
 
@@ -272,18 +283,19 @@ const WarehouseBatchView = () => {
         <DialogContent>
           <Stack spacing={2} sx={{ mt: 1 }}>
             <Typography variant="body2" color="text.secondary">
-              {b.item_name} · {total.toLocaleString()} {b.unit_of_measure || ''}. The technician is notified and the handover is recorded in the history.
+              {b.item_name} · {Number(b.unallocated_quantity).toLocaleString()} {b.unit_of_measure || ''} of {total.toLocaleString()} is still with operations. Choose how much to hand over; the rest stays with operations. The technician is notified and the handover is recorded in the history.
             </Typography>
             {!technicians.length && <Alert severity="warning">No active user has the IT Technician role yet.</Alert>}
             <TextField select label="IT Technician" value={handoverForm.technicianId} onChange={(e) => setHandoverForm({ ...handoverForm, technicianId: e.target.value })} required>
               {technicians.map((t) => <MenuItem key={t.id} value={t.id}>{t.name}</MenuItem>)}
             </TextField>
+            <TextField type="number" label={`Quantity to hand over (max ${Number(b.unallocated_quantity)})`} value={handoverForm.quantity} onChange={(e) => setHandoverForm({ ...handoverForm, quantity: e.target.value })} inputProps={{ min: 0, max: Number(b.unallocated_quantity), step: 'any' }} required />
             <TextField label="Notes (optional)" multiline minRows={2} value={handoverForm.notes} onChange={(e) => setHandoverForm({ ...handoverForm, notes: e.target.value })} />
           </Stack>
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setHandoverDlg(false)} disabled={busy}>Cancel</Button>
-          <Button variant="contained" disabled={busy || !handoverForm.technicianId}
+          <Button variant="contained" disabled={busy || !handoverForm.technicianId || !(Number(handoverForm.quantity) > 0) || Number(handoverForm.quantity) > Number(b.unallocated_quantity)}
             onClick={() => run(() => apiService.post(`/warehouse/batches/${id}/handover`, handoverForm), () => setHandoverDlg(false))}>
             Hand over
           </Button>
